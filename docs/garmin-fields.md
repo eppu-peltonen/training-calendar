@@ -1,0 +1,74 @@
+# Garmin Personal API: what an activity carries
+
+Field note for issue #1 (Milestone 0). It records what the activity list returns, which
+effort mark the app can use, how far back history goes and how the API treats a burst of
+requests.
+
+**Status, 8 Dec 2026: not measured yet.** This note was written without access to the
+author's Garmin key, so no request has gone to the real Personal API. The samples in
+`testdata/garmin/` are **synthetic**: they follow the shape of Garmin Connect's
+`activitylist-service` response, which the Personal API is documented to share, with made-up
+ids, names and figures. Each answer below says what is assumed and what still has to be
+measured.
+
+Issue #1 landed with these gaps by the author's decision. A follow-up issue covers the
+measurement below, replacing the samples with anonymised real responses, and any client
+fixes the real run shows are needed (token endpoint, URL, paging). The effort-mark source and
+the decision on importing older history wait for it.
+
+## Answers
+
+| Question | Answer now | Source |
+| --- | --- | --- |
+| Are time-in-zone figures in the activity list? | Assumed yes: `hrTimeInZone_1` … `hrTimeInZone_5`, seconds | Garmin Connect's list shape; **to confirm** |
+| Is training effect there? | Assumed yes: `aerobicTrainingEffect`, `anaerobicTrainingEffect` (0–5), plus `trainingEffectLabel` | Garmin Connect's list shape; **to confirm** |
+| Is training load there? | Assumed yes on most sessions: `activityTrainingLoad`; missing on some types such as strength | Garmin Connect's list shape; **to confirm** |
+| Effort-mark source | Load against the 90-day average if `activityTrainingLoad` is present on nearly every activity, otherwise aerobic training effect | Plan decision; depends on the row above |
+| Oldest activity returned | **Not measured** | First `sync` on an empty database |
+| What a burst of requests does | **Not measured** | Measurement below |
+
+## Fields the app stores
+
+`internal/garmin` reads these from each activity-list entry; the whole entry is also kept
+raw in `activity.raw`, so fields added later need no new sync.
+
+| Garmin field | Column | Notes |
+| --- | --- | --- |
+| `activityId` | `garmin_id` | Primary key; sync upserts on it |
+| `activityType.typeKey` | `sport` | Open set, e.g. `running`, `skate_skiing_ws` |
+| `activityName` | `name` | |
+| `startTimeLocal`, `startTimeGMT` | `start_local`, `utc_offset_seconds`, `local_date` | The offset is local minus GMT; the activity is filed under its local date |
+| `duration` | `duration_seconds` | |
+| `distance` | `distance_meters` | 0 for sessions without distance |
+| `calories` | `calories` | kcal |
+| `averageHR`, `maxHR` | `avg_hr`, `max_hr` | NULL when absent |
+| `aerobicTrainingEffect`, `anaerobicTrainingEffect` | `aerobic_effect`, `anaerobic_effect` | NULL when absent |
+| `activityTrainingLoad` | `training_load` | NULL when absent |
+
+## Assumptions in the client to confirm
+
+- The token request is `POST /personalapitoken-service/personal-api/personal-api-key/token`
+  with the JSON body `{"apiKey": "<key>"}` and answers `{"accessToken": "…"}`. The request and
+  answer shapes live only in `internal/garmin/client.go`.
+- Later requests send `Authorization: Bearer <token>`.
+- The token is reused for 24 hours (renewed a minute early).
+- The activity list pages with `start` and `limit` (100 per page) inside
+  `startDate`/`endDate`, and a page shorter than the limit is the last.
+- The first sync asks for everything from 2000-01-01; if Garmin rejects so wide a range, the
+  error from `sync` says so.
+
+## How to measure
+
+1. Create a key in Garmin Connect's settings and run, with a new database:
+   `GARMIN_API_KEY=… DB_PATH=probe.db training-calendar sync`.
+   The log line gives the number of activities and the oldest one's date: that is the
+   history depth. An error here also shows whether the token or list assumptions above are
+   wrong.
+2. Open one stored activity's `raw` column and check the zone, training-effect and load
+   fields above; count how many activities lack `activityTrainingLoad`.
+3. For the burst: run `sync` again several times in quick succession and note the status
+   codes and any `Retry-After` header once Garmin starts refusing (`sync` prints Garmin's
+   status and the start of its answer).
+4. Write the results into the table above, and save one anonymised page of the real
+   response over `testdata/garmin/activities.json` (ids, names, device and owner ids, and
+   locations replaced).
