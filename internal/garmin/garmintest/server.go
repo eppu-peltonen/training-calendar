@@ -26,6 +26,10 @@ type Server struct {
 	activities    []json.RawMessage
 	tokenRequests int
 	listRequests  int
+	failStatus    int           // when not 0, the list answers with this status
+	gate          chan struct{} // when not nil, list requests wait until it is closed
+	inFlight      int
+	maxInFlight   int
 }
 
 // NewServer starts a fake API serving activities, newest first, until the test ends.
@@ -67,6 +71,41 @@ func (s *Server) ListRequests() int {
 	return s.listRequests
 }
 
+// AddActivity serves one more activity from now on, as when a new workout is uploaded.
+func (s *Server) AddActivity(raw json.RawMessage) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.activities = append([]json.RawMessage{raw}, s.activities...)
+}
+
+// MaxInFlight is the most activity-list requests the server has handled at the same time.
+func (s *Server) MaxInFlight() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.maxInFlight
+}
+
+// Fail makes the activity list answer with status from now on, as Garmin does when it is down.
+func (s *Server) Fail(status int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.failStatus = status
+}
+
+// Hold makes activity-list requests wait until the returned function is called.
+func (s *Server) Hold() (release func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	gate := make(chan struct{})
+	s.gate = gate
+	return func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.gate = nil
+		close(gate)
+	}
+}
+
 func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.tokenRequests++
@@ -83,8 +122,21 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	s.listRequests++
+	s.inFlight++
+	s.maxInFlight = max(s.maxInFlight, s.inFlight)
+	gate := s.gate
+	s.mu.Unlock()
+	if gate != nil {
+		<-gate
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	defer func() { s.inFlight-- }()
+	if s.failStatus != 0 {
+		http.Error(w, `{"message":"service unavailable"}`, s.failStatus)
+		return
+	}
 	if r.Header.Get("Authorization") != "Bearer "+Token {
 		http.Error(w, `{"message":"invalid token"}`, http.StatusUnauthorized)
 		return

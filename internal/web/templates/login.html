@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in · Training calendar</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top-app-bar">
+<h1>Training calendar</h1>
+</header>
+<main>
+<form class="card login" method="post" action="/login">
+{{- if .Problem}}
+<p class="login__problem" id="login-problem" role="alert">{{.Problem}}</p>
+{{- end}}
+<label class="text-field">
+<span class="text-field__label">Password</span>
+<input class="text-field__input" type="password" name="password" autocomplete="current-password" required autofocus>
+</label>
+<button type="submit" class="button button--filled">Log in</button>
+</form>
+</main>
+</body>
+</html>
