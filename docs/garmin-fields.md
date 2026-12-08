@@ -9,7 +9,12 @@ author's Garmin key, so no request has gone to the real Personal API. The sample
 `testdata/garmin/` are **synthetic**: they follow the shape of Garmin Connect's
 `activitylist-service` response, which the Personal API is documented to share, with made-up
 ids, names and figures. Each answer below says what is assumed and what still has to be
-measured. Replace the samples with anonymised real responses once the measurement is done.
+measured.
+
+Issue #1 landed with these gaps by the author's decision. A follow-up issue covers the
+measurement below, replacing the samples with anonymised real responses, and any client
+fixes the real run shows are needed (token endpoint, URL, paging). The effort-mark source and
+the decision on importing older history wait for it.
 
 ## Answers
 
