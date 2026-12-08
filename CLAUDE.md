@@ -6,7 +6,7 @@ A personal web app that pulls the author's training from the Garmin Personal API
 
 ## Working with Paja
 
-Paja builds changes here from GitHub issues labelled `paja`: an agent writes the change, Vasara runs the commands in `.paja/checks`, and independent reviewer agents decide whether it lands. Paja's settings for this repository are in `.paja/`, read from the default branch.
+Paja builds changes here from GitHub issues labelled `factory`: an agent writes the change, Vasara runs the commands in `.paja/checks`, and independent reviewer agents decide whether it lands. Paja's settings for this repository are in `.paja/`, read from the default branch.
 
 Run these before saying a change is done:
 

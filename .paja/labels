@@ -1,4 +1,4 @@
 # The labels Paja's queue uses: `work` puts an issue in the queue, `follow-up` marks the
 # non-blocking findings Paja files. Read from the default branch.
-work paja
-follow-up paja-follow-up
+work factory
+follow-up factory-follow-up
