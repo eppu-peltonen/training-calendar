@@ -1,0 +1,5 @@
+# Names of files that only configure the checks (a linter, formatter, type checker or test
+# runner), one per line. Agents never write a file or directory of these names, at any
+# depth, in any letter case; .git, .github, .claude and .gitattributes always count.
+# Read from main, never from the branch under review. List each in .paja/high-risk too.
+.golangci.yml

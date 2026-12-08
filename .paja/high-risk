@@ -1,0 +1,11 @@
+# Path prefixes that make a change high risk: two independent reviewers must agree.
+# Read from main, never from the branch under review.
+# An entry that is a single name (`.github/`, `CLAUDE.md`) also matches at any depth, in any
+# letter case.
+.paja/
+CLAUDE.md
+.github/
+.claude/
+go.mod
+go.sum
+.golangci.yml

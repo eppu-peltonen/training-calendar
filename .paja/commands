@@ -1,0 +1,5 @@
+# Programs agents may run besides local git, one per line. `review <program>` lets reviewers run it too.
+go
+review go
+golangci-lint
+review golangci-lint

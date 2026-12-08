@@ -1,0 +1,34 @@
+set -e
+mkdir -p "$HOME/.local/bin"
+case "$(uname -m)" in
+  x86_64) ARCH=amd64 ;;
+  aarch64|arm64) ARCH=arm64 ;;
+  *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+
+GO_VERSION=1.24.4
+if ! command -v go >/dev/null 2>&1 || ! command -v gofmt >/dev/null 2>&1; then
+  TMP="$(mktemp -d)"
+  curl -fL -o "$TMP/go.tar.gz" "https://dl.google.com/go/go${GO_VERSION}.linux-${ARCH}.tar.gz"
+  rm -rf "$HOME/.local/go"
+  tar -C "$HOME/.local" -xzf "$TMP/go.tar.gz"
+  ln -sf "$HOME/.local/go/bin/go" "$HOME/.local/bin/go"
+  ln -sf "$HOME/.local/go/bin/gofmt" "$HOME/.local/bin/gofmt"
+  rm -rf "$TMP"
+fi
+
+GCL_VERSION=2.1.6
+if ! command -v golangci-lint >/dev/null 2>&1; then
+  TMP="$(mktemp -d)"
+  curl -fL -o "$TMP/gcl.tar.gz" "https://github.com/golangci/golangci-lint/releases/download/v${GCL_VERSION}/golangci-lint-${GCL_VERSION}-linux-${ARCH}.tar.gz"
+  tar -C "$TMP" -xzf "$TMP/gcl.tar.gz"
+  mkdir -p "$HOME/.local/golangci-lint"
+  cp "$TMP/golangci-lint-${GCL_VERSION}-linux-${ARCH}/golangci-lint" "$HOME/.local/golangci-lint/golangci-lint"
+  chmod +x "$HOME/.local/golangci-lint/golangci-lint"
+  ln -sf "$HOME/.local/golangci-lint/golangci-lint" "$HOME/.local/bin/golangci-lint"
+  rm -rf "$TMP"
+fi
+
+export PATH="$HOME/.local/bin:$PATH"
+go version
+golangci-lint --version

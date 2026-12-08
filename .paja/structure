@@ -1,0 +1,13 @@
+# Vasara's structure rules for Paja. Mestari reads this file from main, never from the branch
+# under review. Each rule is a ratchet: what is already so on main passes while it doesn't get
+# worse, and a change that makes it worse fails.
+#
+# file-lines <most lines> <path glob> [<path glob>...]   (the first matching glob decides)
+# A file over its budget fails a change that adds it, takes it past the budget or makes it
+# longer. The budget is loose on purpose; lower it as files get split by responsibility.
+file-lines 1000 **/*.go
+
+# forbid <path glob> [!<path glob>...] <regex> -- <what to do instead>
+# Counts the lines the regex matches in the files the glob matches; a change fails when the
+# count over the whole tree rises. These start at main's count.
+forbid **/*.go //\s*nolint -- fix what the linter reports instead of turning it off; if the rule is wrong here, ask the person
