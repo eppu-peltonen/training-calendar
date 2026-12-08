@@ -1,0 +1,129 @@
+// Package garmin is a small client for the Garmin Personal API. It knows the API's paths and
+// wire shapes; callers get typed values. The API key stays inside the client.
+package garmin
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"sync"
+	"time"
+)
+
+// BaseURL is the Personal API's address.
+const BaseURL = "https://personal.connectapi.garmin.com"
+
+const (
+	tokenPath = "/personalapitoken-service/personal-api/personal-api-key/token"
+	// tokenLifetime is how long Garmin's access token is valid and how long it is reused.
+	tokenLifetime = 24 * time.Hour
+	// tokenMargin renews the token a little before Garmin expires it.
+	tokenMargin = time.Minute
+)
+
+// Config is what a Client needs.
+type Config struct {
+	BaseURL string // BaseURL in production, a fake server in tests
+	Key     string // the personal API key from Garmin Connect's settings
+	HTTP    *http.Client
+	Now     func() time.Time
+}
+
+// Client calls the Personal API, exchanging the key for a token once per token lifetime.
+type Client struct {
+	cfg Config
+
+	mu      sync.Mutex
+	token   string
+	expires time.Time
+}
+
+// New returns a client for cfg.
+func New(cfg Config) *Client {
+	if cfg.HTTP == nil {
+		cfg.HTTP = &http.Client{Timeout: 30 * time.Second}
+	}
+	if cfg.Now == nil {
+		cfg.Now = time.Now
+	}
+	return &Client{cfg: cfg}
+}
+
+// accessToken returns the cached token, or exchanges the key for a new one when it has expired.
+func (c *Client) accessToken(ctx context.Context) (string, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	now := c.cfg.Now()
+	if c.token != "" && now.Before(c.expires) {
+		return c.token, nil
+	}
+	token, err := c.exchangeKey(ctx)
+	if err != nil {
+		return "", err
+	}
+	c.token, c.expires = token, now.Add(tokenLifetime-tokenMargin)
+	return token, nil
+}
+
+type tokenRequest struct {
+	APIKey string `json:"apiKey"`
+}
+
+type tokenResponse struct {
+	AccessToken string `json:"accessToken"`
+}
+
+func (c *Client) exchangeKey(ctx context.Context) (string, error) {
+	body, err := json.Marshal(tokenRequest{APIKey: c.cfg.Key})
+	if err != nil {
+		return "", err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.cfg.BaseURL+tokenPath, bytes.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	var tok tokenResponse
+	if err := c.do(req, &tok); err != nil {
+		return "", fmt.Errorf("exchange the Garmin key for a token (check that GARMIN_API_KEY is current in Garmin Connect's settings): %w", err)
+	}
+	if tok.AccessToken == "" {
+		return "", errors.New("garmin answered the token request without a token; check the key in Garmin Connect's settings")
+	}
+	return tok.AccessToken, nil
+}
+
+// get fetches path with the access token and decodes the JSON answer into out.
+func (c *Client) get(ctx context.Context, path string, out any) error {
+	token, err := c.accessToken(ctx)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.cfg.BaseURL+path, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	return c.do(req, out)
+}
+
+func (c *Client) do(req *http.Request, out any) error {
+	req.Header.Set("Accept", "application/json")
+	resp, err := c.cfg.HTTP.Do(req)
+	if err != nil {
+		return fmt.Errorf("%s %s: %w", req.Method, req.URL.Path, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		snippet, _ := io.ReadAll(io.LimitReader(resp.Body, 200))
+		return fmt.Errorf("%s %s: Garmin answered %s: %s", req.Method, req.URL.Path, resp.Status, bytes.TrimSpace(snippet))
+	}
+	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+		return fmt.Errorf("%s %s: read Garmin's answer: %w", req.Method, req.URL.Path, err)
+	}
+	return nil
+}
