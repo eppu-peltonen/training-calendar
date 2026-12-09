@@ -735,7 +735,9 @@ a.list-item__leading {
 
 .period-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 0.5rem;
   margin-top: 0.75rem;
 }
 
@@ -747,13 +749,20 @@ body:has(.nav-bar) {
 
 /* Week: a strip of seven days with a dot on training days */
 
+/* The strip stays at the top while the week scrolls, so a plan dragged from further down the
+ * page still has its days to drop on. */
 .day-strip {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.25rem;
   margin: 0 0 1rem;
   padding: 0;
+  padding-block: 0.25rem;
   list-style: none;
+  background: var(--md-sys-color-surface);
 }
 
 .day-strip__day {
@@ -1187,4 +1196,152 @@ body:has(.nav-bar) {
   display: flex;
   justify-content: flex-end;
   margin-top: 0.5rem;
+}
+
+/* Planned sessions: outlined, where activities are filled. A plan can be dragged by mouse,
+ * or by touch after a long press, so it neither selects text nor opens the press menu. */
+
+.list--plans {
+  background: var(--md-sys-color-surface);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.plan {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (pointer: fine) {
+  .plan {
+    cursor: grab;
+  }
+}
+
+.plan__open {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: inherit;
+}
+
+.month-plan {
+  width: 100%;
+  border: 1px solid var(--md-sys-color-outline);
+  background: none;
+}
+
+.plan-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--sport);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.plan--lifted {
+  opacity: 0.38;
+}
+
+.plan-ghost {
+  position: fixed;
+  z-index: 4;
+  margin: 0;
+  list-style: none;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-high);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.3), 0 6px 10px 4px rgb(0 0 0 / 0.15); /* elevation 3 */
+  pointer-events: none;
+  cursor: grabbing;
+}
+
+.drop-target--over,
+.month-day:has(.drop-target--over) {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+/* Dialog: M3's basic dialog on a modal <dialog>, over a scrim */
+
+.dialog {
+  width: min(560px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.5rem;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.32);
+}
+
+.dialog__headline {
+  margin: 0 0 1rem;
+  font: var(--md-sys-typescale-headline-small);
+}
+
+.dialog__text {
+  margin: 0;
+  font: var(--md-sys-typescale-body-medium);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.dialog__form {
+  display: grid;
+  gap: 1rem;
+}
+
+.dialog__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.dialog__problems {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  font: var(--md-sys-typescale-body-medium);
+  color: var(--md-sys-color-error);
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.dialog__actions--start {
+  justify-content: flex-start;
+}
+
+.dialog__move {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.dialog__move .text-field {
+  flex: 1;
+}
+
+.text-field__input--area {
+  padding: 1rem;
+  resize: vertical;
+}
+
+.text-field__input--area:focus {
+  padding: calc(1rem - 1px);
+}
+
+.button--danger {
+  color: var(--md-sys-color-error);
 }

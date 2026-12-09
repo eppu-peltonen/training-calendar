@@ -11,19 +11,20 @@ import (
 
 // formats are the template functions that write figures for people.
 var formats = template.FuncMap{
-	"hm":     hoursMinutes,
-	"km":     kilometres,
-	"kcal":   func(c float64) string { return fmt.Sprintf("%.0f", c) },
-	"when":   func(t time.Time) string { return t.Format("Mon 2 Jan 15:04") },
-	"whole":  func(f float64) string { return fmt.Sprintf("%.0f", f) },
-	"tenths": func(f float64) string { return fmt.Sprintf("%.1f", f) },
-	"rate":   rate,
-	"dots":   dots,
-	"source": effortSource,
-	"sport":  styleOf,
-	"week":   weekName,
-	"month":  monthName,
-	"synced": func() string { return syncedEvent },
+	"hm":      hoursMinutes,
+	"km":      kilometres,
+	"kcal":    func(c float64) string { return fmt.Sprintf("%.0f", c) },
+	"when":    func(t time.Time) string { return t.Format("Mon 2 Jan 15:04") },
+	"whole":   func(f float64) string { return fmt.Sprintf("%.0f", f) },
+	"tenths":  func(f float64) string { return fmt.Sprintf("%.1f", f) },
+	"rate":    rate,
+	"dots":    dots,
+	"source":  effortSource,
+	"sport":   styleOf,
+	"week":    weekName,
+	"month":   monthName,
+	"synced":  func() string { return syncedEvent },
+	"planned": func() string { return plannedEvent },
 }
 
 // weekName names a week by its first and last day.

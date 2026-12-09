@@ -1,0 +1,86 @@
+{{- /* Planned sessions: drawn outlined next to the activities. An element with data-plan-move
+     can be dragged by plans.js onto one with data-drop-date, which posts the new date there. */}}
+{{- define "plan-item"}}
+<li class="list-item plan" data-plan-move="/plan/{{.ID}}/move" data-plan-date="{{.Date}}">
+<span class="list-item__leading">{{.Date.Format "Mon 2"}}</span>
+<div class="list-item__content">
+<button type="button" class="list-item__headline list-item__link plan__open" hx-get="/plan/{{.ID}}" hx-target="#dialog">{{.Title}}</button>
+<div class="list-item__supporting">{{.Sport}} · {{hm .Duration}}{{if .Distance}} · {{km .Distance}} km{{end}}</div>
+</div>
+<div class="list-item__trailing">{{template "sport-icon" .Sport}}</div>
+</li>
+{{- end}}
+{{- define "plan-list"}}
+{{- if .}}
+<ul class="list list--plans">
+{{- range .}}{{template "plan-item" .}}{{end}}
+</ul>
+{{- else}}
+<p class="empty">No plans.</p>
+{{- end}}
+{{- end}}
+{{- define "plan-chip"}}<button type="button" class="month-session month-plan plan" hx-get="/plan/{{.ID}}" hx-target="#dialog" data-plan-move="/plan/{{.ID}}/move" data-plan-date="{{.Date}}" title="Planned: {{.Title}}">{{template "sport-icon" .Sport}}<span class="month-session__time">{{hm .Duration}}</span></button>{{end}}
+{{- define "plan-dialog"}}
+<dialog class="dialog" aria-labelledby="dialog-title">
+<h2 class="dialog__headline" id="dialog-title">{{if .ID}}Planned session{{else}}Plan a session{{end}}</h2>
+<form class="dialog__form" id="plan-form" hx-post="/plan{{if .ID}}/{{.ID}}{{end}}" hx-target="#dialog">
+{{- if .Problems}}
+<ul class="dialog__problems" role="alert">
+{{- range .Problems}}<li>{{.}}</li>{{end}}
+</ul>
+{{- end}}
+{{- with .Fields}}
+{{- if $.ID}}
+<input type="hidden" name="date" value="{{.Date}}">
+{{- else}}
+<label class="text-field"><span class="text-field__label">Date</span><input class="text-field__input" type="date" name="date" value="{{.Date}}" required></label>
+{{- end}}
+<label class="text-field"><span class="text-field__label">Title</span><input class="text-field__input" name="title" value="{{.Title}}" maxlength="200" required></label>
+<label class="text-field"><span class="text-field__label">Sport</span><input class="text-field__input" name="sport" value="{{.Sport}}" list="plan-sports" maxlength="100" autocapitalize="none" autocomplete="off" required></label>
+<div class="dialog__row">
+<label class="text-field"><span class="text-field__label">Duration, minutes</span><input class="text-field__input" type="number" name="minutes" value="{{.Minutes}}" min="1" max="1440" step="1" inputmode="numeric" required></label>
+<label class="text-field"><span class="text-field__label">Distance, km (optional)</span><input class="text-field__input" name="km" value="{{.Kilometres}}" inputmode="decimal"></label>
+</div>
+<label class="text-field"><span class="text-field__label">Notes</span><textarea class="text-field__input text-field__input--area" name="notes" rows="3" maxlength="4000">{{.Notes}}</textarea></label>
+{{- end}}
+<datalist id="plan-sports">{{range .Sports}}<option value="{{.}}">{{end}}</datalist>
+<div class="dialog__actions">
+<button type="button" class="button button--text" data-dialog-close>Cancel</button>
+<button type="submit" class="button button--filled">{{if .ID}}Save{{else}}Add{{end}}</button>
+</div>
+</form>
+{{- if .ID}}
+<form class="dialog__move" hx-post="/plan/{{.ID}}/move" hx-target="#dialog">
+<label class="text-field"><span class="text-field__label">Move to date</span><input class="text-field__input" type="date" name="date" value="{{.Fields.Date}}" required></label>
+<button type="submit" class="button button--tonal">Move</button>
+</form>
+<div class="dialog__actions dialog__actions--start">
+<button type="button" class="button button--text button--danger" hx-post="/plan/{{.ID}}/delete" hx-target="#dialog" hx-confirm="Delete this planned session?">Delete</button>
+</div>
+{{- end}}
+</dialog>
+{{- end}}
+{{- define "copy-dialog"}}
+<dialog class="dialog" aria-labelledby="dialog-title">
+<h2 class="dialog__headline" id="dialog-title">Copy plans</h2>
+{{- if .Copied}}
+<p class="dialog__text" id="copy-done" role="status">Copied {{.Copied}} plan{{if ne .Copied 1}}s{{end}} to {{week .ToWeek}}.</p>
+<div class="dialog__actions">
+<a class="button button--text" href="/week/{{.ToWeek.Monday}}">Open that week</a>
+<button type="button" class="button button--filled" data-dialog-close>Done</button>
+</div>
+{{- else}}
+<form class="dialog__form" hx-post="/week/{{.From.Monday}}/copy" hx-target="#dialog">
+<p class="dialog__text">Copy every plan of {{week .From}} to the same weekdays of another week.</p>
+{{- if .Problem}}
+<ul class="dialog__problems" role="alert"><li>{{.Problem}}</li></ul>
+{{- end}}
+<label class="text-field"><span class="text-field__label">A day of the week to copy to</span><input class="text-field__input" type="date" name="to" value="{{.To}}" required></label>
+<div class="dialog__actions">
+<button type="button" class="button button--text" data-dialog-close>Cancel</button>
+<button type="submit" class="button button--filled">Copy</button>
+</div>
+</form>
+{{- end}}
+</dialog>
+{{- end}}

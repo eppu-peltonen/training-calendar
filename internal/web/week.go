@@ -10,6 +10,8 @@ type weekView struct {
 	Week       diary.Week
 	Days       [7]stripDay
 	Activities []diary.Activity
+	Plans      []diary.Plan
+	PlanDate   diary.Date // the date a new plan starts on
 	Totals     diary.Totals
 	Zones      []zoneRow
 }
@@ -37,13 +39,21 @@ func (a *app) showWeek(w http.ResponseWriter, r *http.Request, week diary.Week) 
 		failed(w, "read the week of "+week.Monday.String(), err)
 		return
 	}
-	a.showPeriod(w, r, toWeek, weekViewOf(week, a.Clock.Today(), list))
+	plans, err := a.Store.PlansBetween(r.Context(), week.Monday, week.Sunday())
+	if err != nil {
+		failed(w, "read the plans of the week of "+week.Monday.String(), err)
+		return
+	}
+	a.showPeriod(w, r, toWeek, weekViewOf(week, a.Clock.Today(), list, plans))
 }
 
-// weekViewOf lays out the week from its activities.
-func weekViewOf(week diary.Week, today diary.Date, list []diary.Activity) weekView {
+// weekViewOf lays out the week from its activities and plans.
+func weekViewOf(week diary.Week, today diary.Date, list []diary.Activity, plans []diary.Plan) weekView {
 	totals := diary.Sum(list)
-	view := weekView{Week: week, Activities: list, Totals: totals, Zones: zoneRows(&totals.Zones, nil)}
+	view := weekView{
+		Week: week, Activities: list, Plans: plans, PlanDate: planDate(week.Monday, week.Sunday(), today),
+		Totals: totals, Zones: zoneRows(&totals.Zones, nil),
+	}
 	for i, d := range week.Days() {
 		view.Days[i] = stripDay{Date: d, Trained: len(diary.Between(list, d, d)) > 0, Today: d == today}
 	}

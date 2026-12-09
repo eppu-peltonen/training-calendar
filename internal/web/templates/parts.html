@@ -6,6 +6,7 @@
 <title>{{.}}</title>
 <link rel="stylesheet" href="/static/app.css">
 <script src="/static/htmx.min.js" defer></script>
+<script src="/static/plans.js" defer></script>
 </head>
 {{- end}}
 {{- define "page-top"}}
@@ -15,6 +16,7 @@
 {{- end}}
 {{- define "page-bottom"}}
 <div id="sheet"></div>
+<div id="dialog"></div>
 <nav class="nav-bar" aria-label="Views">
 <a class="nav-bar__item" href="/"{{if eq .At "week"}} aria-current="page"{{end}}><span class="nav-bar__indicator">{{template "icon" "week"}}</span><span class="nav-bar__label">Week</span></a>
 <a class="nav-bar__item" href="/month/{{.ThisMonth}}"{{if eq .At "month"}} aria-current="page"{{end}}><span class="nav-bar__indicator">{{template "icon" "month"}}</span><span class="nav-bar__label">Month</span></a>

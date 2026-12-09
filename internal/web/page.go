@@ -32,6 +32,10 @@ type page struct {
 // loads itself again, so new workouts show.
 const syncedEvent = "synced"
 
+// plannedEvent is the htmx event an answer to a change of plans fires; the views on the page
+// that show plans load themselves again.
+const plannedEvent = "planned"
+
 // showPeriod answers with the period alone when htmx swaps it into the page it already has, and
 // with the whole page otherwise, which includes htmx restoring history it no longer holds.
 func (a *app) showPeriod(w http.ResponseWriter, r *http.Request, at destination, period any) {
