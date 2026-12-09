@@ -1,10 +1,9 @@
 # training-calendar
 
-A personal web app that pulls the author's training from the Garmin Personal API into SQLite
-and shows it as day, week, month and year views with totals, modelled on Polar Flow's diary,
-used mostly as an installed app on an iPhone. It keeps planned sessions and matches them to the
+A personal web app that pulls data from the Garmin Personal API into SQLite
+and shows it as day, week, month and year views with totals. It keeps planned sessions and matches them to the
 activities that completed them, and it puts accurate synced data and correct totals ahead of
-polish. It is for one user, the author, and is not a public service.
+polish.
 
 ## Features
 
