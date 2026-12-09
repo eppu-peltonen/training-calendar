@@ -42,6 +42,8 @@ Go through these on the iPhone, and the mouse ones on a desktop browser.
 - [ ] Touch: in the week, a long press on a plan lifts it, and dragging it onto a day of the
       strip moves it there. The page does not scroll while a plan is lifted, and no
       text selection or press menu appears.
+- [ ] Touch: in a week with several sessions, scroll down to a plan; the day strip stays at the
+      top, and a long-press drag onto it moves the plan.
 - [ ] Touch: a swipe that starts on a plan scrolls the page and moves nothing; a short tap
       opens the plan.
 - [ ] Dropping a plan on its own day, or outside any day, leaves it where it was.

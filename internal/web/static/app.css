@@ -749,13 +749,20 @@ body:has(.nav-bar) {
 
 /* Week: a strip of seven days with a dot on training days */
 
+/* The strip stays at the top while the week scrolls, so a plan dragged from further down the
+ * page still has its days to drop on. */
 .day-strip {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.25rem;
   margin: 0 0 1rem;
   padding: 0;
+  padding-block: 0.25rem;
   list-style: none;
+  background: var(--md-sys-color-surface);
 }
 
 .day-strip__day {
