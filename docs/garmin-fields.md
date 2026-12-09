@@ -52,14 +52,14 @@ Pace or speed is worked out from `distance` and `duration`, so `averageSpeed` is
 
 ## Daily data and zones
 
-Like the activity list, these shapes are taken from Garmin Connect and **still to confirm**;
-`testdata/garmin/` holds synthetic samples of each. Each sync stores one `day` row for every
+These shapes were **confirmed against the real Personal API on 9 Dec 2026**; the samples in
+`testdata/garmin/` follow them with made-up figures. Each sync stores one `day` row for every
 date it covers, with NULL for figures Garmin does not have; the first sync covers the dates
 from the oldest activity, or the last 14 days if that is later.
 
 | Request | Fields read | Stored as |
 | --- | --- | --- |
-| `GET /usersummary-service/v2/dailysummaries?startDate=…&endDate=…`, a list | `calendarDate`, `restingHeartRate` | `day.resting_hr` |
+| `GET /usersummary-service/v2/dailysummaries?startDate=…&endDate=…`, an object | `data[].calendarDate`, `data[].heartRate.restingValue` | `day.resting_hr` |
 | `GET /sleep-service/sleep/dailySleepSummariesByDate?startDate=…&endDate=…`, a list | `calendarDate`, `sleepTimeSeconds` | `day.sleep_seconds` |
 | `GET /hrv-service/hrv/daily/{start}/{end}`, an object | `hrvSummaries[].calendarDate`, `hrvSummaries[].lastNightAvg` | `day.hrv_ms` |
 | `GET /biometric-service/heartRateZones/v2`, a list of zone sets | the set with `sport` `DEFAULT` (else the first): `zone1Floor` … `zone5Floor`, `maxHeartRateUsed` | `hr_zones` |
@@ -70,10 +70,11 @@ daily data is then missing until that is fixed.
 
 ## Assumptions in the client to confirm
 
-- The token request is `POST /personalapitoken-service/personal-api/personal-api-key/token`
-  with the JSON body `{"apiKey": "<key>"}` and answers `{"accessToken": "…"}`. The request and
-  answer shapes live only in `internal/garmin/client.go`.
-- Later requests send `Authorization: Bearer <token>`.
+- Confirmed 9 Dec 2026: the token request is
+  `POST /personalapitoken-service/personal-api/personal-api-key/token` with the header
+  `Authorization: ApiKey <key>` and no body, and answers with the token as plain text. The
+  request and answer shapes live only in `internal/garmin/client.go`.
+- Confirmed 9 Dec 2026: later requests send `Authorization: Bearer <token>`.
 - The token is reused for 24 hours (renewed a minute early).
 - The activity list pages with `start` and `limit` (100 per page) inside
   `startDate`/`endDate`, and a page shorter than the limit is the last.

@@ -40,7 +40,7 @@ func NewServer(t testing.TB, activities []json.RawMessage) *Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /personalapitoken-service/personal-api/personal-api-key/token", s.token)
 	mux.HandleFunc("GET /activitylist-service/activities/search/activities", s.list)
-	mux.HandleFunc("GET /usersummary-service/v2/dailysummaries", s.byDateQuery(func(d Daily) []json.RawMessage { return d.Summaries }))
+	mux.HandleFunc("GET /usersummary-service/v2/dailysummaries", s.summaries)
 	mux.HandleFunc("GET /sleep-service/sleep/dailySleepSummariesByDate", s.byDateQuery(func(d Daily) []json.RawMessage { return d.Sleep }))
 	mux.HandleFunc("GET /hrv-service/hrv/daily/{from}/{to}", s.hrv)
 	mux.HandleFunc("GET /biometric-service/heartRateZones/v2", s.zones)
@@ -52,7 +52,7 @@ func NewServer(t testing.TB, activities []json.RawMessage) *Server {
 // Daily is what the fake serves besides activities: entries of the daily summaries, sleep and
 // HRV answers, each with a calendarDate, and the heart rate zones answer.
 type Daily struct {
-	Summaries []json.RawMessage
+	Summaries []json.RawMessage // the entries of data
 	Sleep     []json.RawMessage
 	HRV       []json.RawMessage // the entries of hrvSummaries
 	Zones     []json.RawMessage
@@ -68,23 +68,26 @@ func LoadActivities(t testing.TB, path string) []json.RawMessage {
 // and heartratezones.json.
 func LoadDaily(t testing.TB, dir string) Daily {
 	t.Helper()
-	var hrv struct {
-		Summaries []json.RawMessage `json:"hrvSummaries"`
+	return Daily{
+		Summaries: loadField(t, filepath.Join(dir, "dailysummaries.json"), "data"),
+		Sleep:     loadList(t, filepath.Join(dir, "sleep.json")),
+		HRV:       loadField(t, filepath.Join(dir, "hrv.json"), "hrvSummaries"),
+		Zones:     loadList(t, filepath.Join(dir, "heartratezones.json")),
 	}
-	path := filepath.Join(dir, "hrv.json")
+}
+
+// loadField reads the list under field of the saved answer at path.
+func loadField(t testing.TB, path, field string) []json.RawMessage {
+	t.Helper()
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := json.Unmarshal(data, &hrv); err != nil {
+	var answer map[string][]json.RawMessage
+	if err := json.Unmarshal(data, &answer); err != nil {
 		t.Fatalf("%s: %v", path, err)
 	}
-	return Daily{
-		Summaries: loadList(t, filepath.Join(dir, "dailysummaries.json")),
-		Sleep:     loadList(t, filepath.Join(dir, "sleep.json")),
-		HRV:       hrv.Summaries,
-		Zones:     loadList(t, filepath.Join(dir, "heartratezones.json")),
-	}
+	return answer[field]
 }
 
 func loadList(t testing.TB, path string) []json.RawMessage {
@@ -238,6 +241,19 @@ func (s *Server) byDateQuery(pick func(Daily) []json.RawMessage) http.HandlerFun
 		s.mu.Unlock()
 		writeJSON(w, between(entries, q.Get("startDate"), q.Get("endDate")))
 	}
+}
+
+// summaries answers like Garmin's daily summaries: the entries within startDate and endDate,
+// under data.
+func (s *Server) summaries(w http.ResponseWriter, r *http.Request) {
+	if !authorized(w, r) {
+		return
+	}
+	q := r.URL.Query()
+	s.mu.Lock()
+	entries := s.daily.Summaries
+	s.mu.Unlock()
+	writeJSON(w, map[string]any{"data": between(entries, q.Get("startDate"), q.Get("endDate"))})
 }
 
 func (s *Server) hrv(w http.ResponseWriter, r *http.Request) {
