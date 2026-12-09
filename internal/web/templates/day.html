@@ -1,0 +1,35 @@
+{{template "head" (printf "%s · Training calendar" (.Date.Format "2 Jan 2006"))}}
+<body hx-headers='{"X-CSRF-Token": "{{.CSRF}}"}'>
+<header class="top-app-bar">
+<a class="button button--text top-app-bar__back" href="/">This week</a>
+<h1>{{.Date.Format "Monday 2 January 2006"}}</h1>
+</header>
+<main>
+<h2 class="section-title">Sessions</h2>
+{{- if .Sessions}}
+<ul class="list">
+{{- range .Sessions}}
+<li class="list-item">
+<div class="list-item__leading">{{.Start.Format "15:04"}}</div>
+<div class="list-item__content">
+<a class="list-item__headline list-item__link" href="/activity/{{.ID}}">{{.Name}}</a>
+<div class="list-item__supporting">{{if .Excluded}}{{template "excluded-chip"}} {{end}}{{.Sport}} · {{hm .Duration}}{{if .Distance}} · {{km .Distance}} km{{end}}</div>
+</div>
+<div class="list-item__trailing">{{template "effort" .Effort}}</div>
+</li>
+{{- end}}
+</ul>
+{{- else}}
+<p class="empty">No sessions on this day.</p>
+{{- end}}
+<h2 class="section-title">Night and rest</h2>
+<section class="card" aria-label="Sleep, HRV and resting heart rate">
+<dl class="totals">
+<div><dt>Sleep</dt><dd id="day-sleep">{{with .Day.Sleep}}{{hm .}}{{else}}{{template "missing"}}{{end}}</dd></div>
+<div><dt>HRV</dt><dd id="day-hrv">{{with .Day.HRV}}{{whole .}} ms{{else}}{{template "missing"}}{{end}}</dd></div>
+<div><dt>Resting heart rate</dt><dd id="day-resting-hr">{{with .Day.RestingHR}}{{whole .}} bpm{{else}}{{template "missing"}}{{end}}</dd></div>
+</dl>
+</section>
+</main>
+</body>
+</html>

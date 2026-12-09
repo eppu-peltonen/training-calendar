@@ -89,3 +89,104 @@ func TestSavingAgainUpdatesInsteadOfDuplicating(t *testing.T) {
 		t.Errorf("got %+v, want one renamed activity", got)
 	}
 }
+
+func TestSavedActivityKeepsItsZoneTotals(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "app.db"))
+	ctx := context.Background()
+	zones := diary.Zones{90 * time.Second, 20 * time.Minute, 32*time.Minute + 30*time.Second, 6 * time.Minute, 0}
+	start := time.Date(2026, time.November, 30, 7, 0, 0, 0, time.UTC)
+	in := []diary.Activity{
+		{ID: 1, Sport: "running", Start: start, Zones: &zones, Raw: []byte("{}")},
+		{ID: 2, Sport: "yoga", Start: start.Add(time.Hour), Raw: []byte("{}")},
+	}
+	if err := s.SaveActivities(ctx, in); err != nil {
+		t.Fatal(err)
+	}
+
+	run, ok, err := s.Activity(ctx, 1)
+	if err != nil || !ok {
+		t.Fatalf("Activity(1): ok %v, err %v", ok, err)
+	}
+	if run.Zones == nil || *run.Zones != zones || run.Zones.Total() != time.Hour {
+		t.Errorf("zones = %v, want %v adding up to an hour", run.Zones, zones)
+	}
+	if yoga, _, _ := s.Activity(ctx, 2); yoga.Zones != nil {
+		t.Errorf("an activity saved without zones has %v", *yoga.Zones)
+	}
+	if _, ok, err := s.Activity(ctx, 3); ok || err != nil {
+		t.Errorf("Activity(3), never saved: ok %v, err %v", ok, err)
+	}
+}
+
+func TestNoteAndExclusionSurviveTheNextSync(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "app.db"))
+	ctx := context.Background()
+	a := diary.Activity{ID: 1, Sport: "running", Start: time.Date(2026, time.December, 1, 8, 0, 0, 0, time.UTC), Raw: []byte("{}")}
+	if err := s.SaveActivities(ctx, []diary.Activity{a}); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := s.SetNote(ctx, 1, "Legs heavy after Sunday."); err != nil || !ok {
+		t.Fatalf("SetNote: ok %v, err %v", ok, err)
+	}
+	if ok, err := s.SetExcluded(ctx, 1, true); err != nil || !ok {
+		t.Fatalf("SetExcluded: ok %v, err %v", ok, err)
+	}
+	if err := s.SaveActivities(ctx, []diary.Activity{a}); err != nil { // Garmin sends it again
+		t.Fatal(err)
+	}
+
+	got, _, err := s.Activity(ctx, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Note != "Legs heavy after Sunday." || !got.Excluded {
+		t.Errorf("after a sync: note %q, excluded %v", got.Note, got.Excluded)
+	}
+	if ok, err := s.SetNote(ctx, 2, "no such session"); ok || err != nil {
+		t.Errorf("SetNote on a missing activity: ok %v, err %v", ok, err)
+	}
+}
+
+func TestDaysAreReplacedAndReadInOrder(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "app.db"))
+	ctx := context.Background()
+	sleep, hrv, rhr := 7*time.Hour+20*time.Minute, 61.0, 47.0
+	first, second := diary.NewDate(2026, time.December, 1), diary.NewDate(2026, time.December, 2)
+	if err := s.SaveDays(ctx, []diary.Day{{Date: second, HRV: &hrv}, {Date: first}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveDays(ctx, []diary.Day{{Date: second, Sleep: &sleep, RestingHR: &rhr}}); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := s.DaysBetween(ctx, first, second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].Date != first || got[1].Date != second {
+		t.Fatalf("days = %+v, want 1 and 2 December", got)
+	}
+	if d := got[1]; d.Sleep == nil || *d.Sleep != sleep || d.RestingHR == nil || *d.RestingHR != rhr || d.HRV != nil {
+		t.Errorf("2 December = %+v, want Garmin's latest figures", d)
+	}
+}
+
+func TestZoneLimitsAreStoredOnce(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "app.db"))
+	ctx := context.Background()
+	if _, ok, err := s.ZoneLimits(ctx); ok || err != nil {
+		t.Fatalf("new database: ok %v, err %v", ok, err)
+	}
+	for _, l := range []diary.ZoneLimits{
+		{Floors: [5]int{100, 120, 140, 160, 180}, Max: 200},
+		{Floors: [5]int{104, 124, 145, 165, 186}, Max: 207},
+	} {
+		if err := s.SaveZoneLimits(ctx, l); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, ok, err := s.ZoneLimits(ctx)
+	if err != nil || !ok || got != (diary.ZoneLimits{Floors: [5]int{104, 124, 145, 165, 186}, Max: 207}) {
+		t.Errorf("zone limits = %+v, %v, %v; want the latest", got, ok, err)
+	}
+}

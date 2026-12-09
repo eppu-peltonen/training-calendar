@@ -2,6 +2,7 @@ package garminsync_test
 
 import (
 	"context"
+	"encoding/json"
 	"path/filepath"
 	"testing"
 	"time"
@@ -61,5 +62,81 @@ func TestSyncingTwiceLeavesNoDuplicates(t *testing.T) {
 	}
 	if len(stored) != 6 {
 		t.Errorf("stored %d activities after two syncs, want 6", len(stored))
+	}
+}
+
+// newRun returns a fake Garmin with the saved activities and daily data, a client for it and
+// an empty database.
+func newRun(t *testing.T) (*garmintest.Server, *garmin.Client, *store.Store) {
+	t.Helper()
+	srv := garmintest.NewServer(t, garmintest.LoadActivities(t, "../../testdata/garmin/activities.json"))
+	srv.SetDaily(garmintest.LoadDaily(t, "../../testdata/garmin"))
+	client := garmin.New(garmin.Config{BaseURL: srv.URL, Key: garmintest.Key, HTTP: srv.Client()})
+	db, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "app.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	return srv, client, db
+}
+
+func TestADayRowExistsForEachSyncedDate(t *testing.T) {
+	ctx := context.Background()
+	_, client, db := newRun(t)
+	today := diary.NewDate(2026, time.December, 8)
+
+	res, err := garminsync.Run(ctx, client, db, today)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if res.Days != garminsync.WindowFor(today, false) {
+		t.Errorf("first sync stored days %s to %s, want the recent days, as the history is shorter", res.Days.From, res.Days.To)
+	}
+	days, err := db.DaysBetween(ctx, diary.NewDate(2000, time.January, 1), today)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(days) != 14 || days[0].Date != res.Days.From || days[13].Date != today {
+		t.Fatalf("stored %d days from %v, want one for each date from %s to %s", len(days), days, res.Days.From, today)
+	}
+	for _, d := range days {
+		if d.Date.String() == "2026-12-03" && (d.Sleep == nil || d.HRV == nil || d.RestingHR == nil) {
+			t.Errorf("3 December lacks Garmin's figures: %+v", d)
+		}
+	}
+	if l, ok, err := db.ZoneLimits(ctx); err != nil || !ok || l.Floors[0] != 104 {
+		t.Errorf("zone limits = %+v, %v, %v; want Garmin's general zones", l, ok, err)
+	}
+}
+
+func TestBackfillStoresDaysFromTheOldestActivity(t *testing.T) {
+	ctx := context.Background()
+	srv, client, db := newRun(t)
+	srv.AddActivity(json.RawMessage(`{"activityId":1,"activityType":{"typeKey":"running"},"startTimeLocal":"2026-10-01 07:00:00","startTimeGMT":"2026-10-01 04:00:00","duration":1800}`))
+
+	res, err := garminsync.Run(ctx, client, db, diary.NewDate(2026, time.December, 8))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := res.Days.From.String(); got != "2026-10-01" {
+		t.Errorf("first sync stored days from %s, want the oldest activity's date, 2026-10-01", got)
+	}
+}
+
+func TestSavedActivityGivesTheExpectedZoneTotals(t *testing.T) {
+	ctx := context.Background()
+	_, client, db := newRun(t)
+	if _, err := garminsync.Run(ctx, client, db, diary.NewDate(2026, time.December, 8)); err != nil {
+		t.Fatal(err)
+	}
+
+	run, ok, err := db.Activity(ctx, 10000000002) // Helsinki Running, an hour
+	if err != nil || !ok {
+		t.Fatalf("ok %v, err %v", ok, err)
+	}
+	want := diary.Zones{90 * time.Second, 20 * time.Minute, 32*time.Minute + 30*time.Second, 6 * time.Minute, 0}
+	if run.Zones == nil || *run.Zones != want || run.Zones.Total() != run.Duration {
+		t.Errorf("zones = %v, want %v adding up to the session's hour", run.Zones, want)
 	}
 }

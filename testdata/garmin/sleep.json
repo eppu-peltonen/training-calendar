@@ -1,0 +1,5 @@
+[
+  {"calendarDate": "2026-12-02", "sleepTimeSeconds": 26400, "deepSleepSeconds": 5400, "lightSleepSeconds": 15000, "remSleepSeconds": 6000, "awakeSleepSeconds": 900},
+  {"calendarDate": "2026-12-03", "sleepTimeSeconds": 27900, "deepSleepSeconds": 6000, "lightSleepSeconds": 15300, "remSleepSeconds": 6600, "awakeSleepSeconds": 600},
+  {"calendarDate": "2026-12-04", "sleepTimeSeconds": 24300, "deepSleepSeconds": 4800, "lightSleepSeconds": 14100, "remSleepSeconds": 5400, "awakeSleepSeconds": 1200}
+]

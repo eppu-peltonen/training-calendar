@@ -23,7 +23,8 @@ the decision on importing older history wait for it.
 | Are time-in-zone figures in the activity list? | Assumed yes: `hrTimeInZone_1` … `hrTimeInZone_5`, seconds | Garmin Connect's list shape; **to confirm** |
 | Is training effect there? | Assumed yes: `aerobicTrainingEffect`, `anaerobicTrainingEffect` (0–5), plus `trainingEffectLabel` | Garmin Connect's list shape; **to confirm** |
 | Is training load there? | Assumed yes on most sessions: `activityTrainingLoad`; missing on some types such as strength | Garmin Connect's list shape; **to confirm** |
-| Effort-mark source | Load against the 90-day average if `activityTrainingLoad` is present on nearly every activity, otherwise aerobic training effect | Plan decision; depends on the row above |
+| Effort-mark source | Per session: load against the 90-day average load when the session has `activityTrainingLoad`, otherwise aerobic training effect (`diary.EffortOf`) | Issue #3 |
+| Must activity files be parsed for zones? | No, as long as the list carries `hrTimeInZone_*`; revisit if the measurement shows it does not | Row one above |
 | Oldest activity returned | **Not measured** | First `sync` on an empty database |
 | What a burst of requests does | **Not measured** | Measurement below |
 
@@ -44,6 +45,28 @@ raw in `activity.raw`, so fields added later need no new sync.
 | `averageHR`, `maxHR` | `avg_hr`, `max_hr` | NULL when absent |
 | `aerobicTrainingEffect`, `anaerobicTrainingEffect` | `aerobic_effect`, `anaerobic_effect` | NULL when absent |
 | `activityTrainingLoad` | `training_load` | NULL when absent |
+| `elevationGain` | `ascent_meters` | NULL when absent |
+| `hrTimeInZone_1` … `hrTimeInZone_5` | `zone1_seconds` … `zone5_seconds` | All NULL when every one is absent; one absent beside others counts as 0 |
+
+Pace or speed is worked out from `distance` and `duration`, so `averageSpeed` is not stored.
+
+## Daily data and zones
+
+Like the activity list, these shapes are taken from Garmin Connect and **still to confirm**;
+`testdata/garmin/` holds synthetic samples of each. Each sync stores one `day` row for every
+date it covers, with NULL for figures Garmin does not have; the first sync covers the dates
+from the oldest activity, or the last 14 days if that is later.
+
+| Request | Fields read | Stored as |
+| --- | --- | --- |
+| `GET /usersummary-service/v2/dailysummaries?startDate=…&endDate=…`, a list | `calendarDate`, `restingHeartRate` | `day.resting_hr` |
+| `GET /sleep-service/sleep/dailySleepSummariesByDate?startDate=…&endDate=…`, a list | `calendarDate`, `sleepTimeSeconds` | `day.sleep_seconds` |
+| `GET /hrv-service/hrv/daily/{start}/{end}`, an object | `hrvSummaries[].calendarDate`, `hrvSummaries[].lastNightAvg` | `day.hrv_ms` |
+| `GET /biometric-service/heartRateZones/v2`, a list of zone sets | the set with `sport` `DEFAULT` (else the first): `zone1Floor` … `zone5Floor`, `maxHeartRateUsed` | `hr_zones` |
+
+Whether Garmin accepts a range of many months in one daily request is not measured. If the
+first sync fails on it, the next sync covers only the last 14 days and succeeds, so older
+daily data is then missing until that is fixed.
 
 ## Assumptions in the client to confirm
 

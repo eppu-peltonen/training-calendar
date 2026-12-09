@@ -132,3 +132,69 @@ func TestActivitiesAreParsed(t *testing.T) {
 		t.Errorf("strength session has load %v, want none", *strength.Load)
 	}
 }
+
+func TestActivityZoneTimesAreRead(t *testing.T) {
+	srv := garmintest.NewServer(t, garmintest.LoadActivities(t, fixture))
+	srv.AddActivity(json.RawMessage(`{"activityId":1,"activityType":{"typeKey":"yoga"},"startTimeLocal":"2026-12-05 07:00:00","startTimeGMT":"2026-12-05 05:00:00","duration":600}`))
+	client := newClient(srv, &clock{time.Now()})
+
+	got, err := client.Activities(context.Background(), day(t, "2026-12-04"), day(t, "2026-12-05"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := map[int64]diary.Activity{}
+	for _, a := range got {
+		byID[a.ID] = a
+	}
+	ski := byID[10000000004]
+	want := diary.Zones{2 * time.Minute, 15 * time.Minute, 40 * time.Minute, 28 * time.Minute, 5 * time.Minute}
+	if ski.Zones == nil || *ski.Zones != want {
+		t.Errorf("skate ski zones = %v, want %v", ski.Zones, want)
+	}
+	if ski.Ascent == nil || *ski.Ascent != 210 {
+		t.Errorf("skate ski ascent = %v, want 210", ski.Ascent)
+	}
+	if yoga := byID[1]; yoga.Zones != nil || yoga.Ascent != nil {
+		t.Errorf("an activity without zone times or ascent has zones %v, ascent %v", yoga.Zones, yoga.Ascent)
+	}
+}
+
+func TestDaysJoinSleepHRVAndRestingHeartRate(t *testing.T) {
+	srv := garmintest.NewServer(t, nil)
+	srv.SetDaily(garmintest.LoadDaily(t, "../../testdata/garmin"))
+	client := newClient(srv, &clock{time.Now()})
+
+	got, err := client.Days(context.Background(), day(t, "2026-12-03"), day(t, "2026-12-05"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 {
+		t.Fatalf("got %d days from 3 to 5 December, want 3: %+v", len(got), got)
+	}
+	third := got[0]
+	if third.Date.String() != "2026-12-03" || third.Sleep == nil || *third.Sleep != 7*time.Hour+45*time.Minute ||
+		third.HRV == nil || *third.HRV != 63 || third.RestingHR == nil || *third.RestingHR != 46 {
+		t.Errorf("3 December = %+v", third)
+	}
+	if fifth := got[2]; fifth.Date.String() != "2026-12-05" || fifth.Sleep != nil || fifth.HRV != nil || fifth.RestingHR != nil {
+		t.Errorf("5 December, with no figures, = %+v", fifth)
+	}
+}
+
+func TestHeartRateZonesAreTheGeneralSet(t *testing.T) {
+	srv := garmintest.NewServer(t, nil)
+	client := newClient(srv, &clock{time.Now()})
+	if _, ok, err := client.HeartRateZones(context.Background()); err != nil || ok {
+		t.Fatalf("no zones set: ok %v, err %v", ok, err)
+	}
+
+	srv.SetDaily(garmintest.LoadDaily(t, "../../testdata/garmin"))
+	got, ok, err := client.HeartRateZones(context.Background())
+	if err != nil || !ok {
+		t.Fatalf("ok %v, err %v", ok, err)
+	}
+	want := diary.ZoneLimits{Floors: [5]int{104, 124, 145, 165, 186}, Max: 207}
+	if got != want {
+		t.Errorf("zones = %+v, want %+v", got, want)
+	}
+}
