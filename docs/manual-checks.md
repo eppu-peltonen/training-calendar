@@ -16,5 +16,18 @@ or the stylesheet.
 - [ ] Each day of the month shows one coloured dot per session, and each week's summary sits
       below the week.
 - [ ] Tapping a day of the month opens the day view.
+
+## Year
+
+- [ ] The Year destination of the navigation bar opens this year, with the current month's
+      name in the primary colour.
+- [ ] The year view has no sideways scroll at the phone's width, in portrait; each month's
+      figures and bar fit on its row beside the "By sport" button.
+- [ ] The arrows move to the year before and after without reloading the page, and Back returns
+      to the year shown before.
+- [ ] Tapping a month opens its month view; a month's "By sport" opens its sheet.
+
+## Everywhere
+
 - [ ] The navigation bar stays above the home indicator and covers no content at the bottom of
       the page.

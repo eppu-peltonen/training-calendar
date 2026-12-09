@@ -104,6 +104,23 @@ func TestMonthCoversItsWeeks(t *testing.T) {
 	}
 }
 
+func TestYearMonthsAndSteps(t *testing.T) {
+	y := diary.YearOf(diary.NewDate(2028, time.February, 29))
+	if y.String() != "2028" || y.First().String() != "2028-01-01" || y.Last().String() != "2028-12-31" {
+		t.Errorf("2028 = %s from %s to %s", y, y.First(), y.Last())
+	}
+	if y.Next().String() != "2029" || y.Prev().String() != "2027" {
+		t.Errorf("steps from %s: %s, %s", y, y.Next(), y.Prev())
+	}
+	months := y.Months()
+	if months[0].String() != "2028-01" || months[1].Last().String() != "2028-02-29" || months[11].String() != "2028-12" {
+		t.Errorf("Months = %v", months)
+	}
+	if _, err := diary.ParseYear("28"); err == nil {
+		t.Error("ParseYear accepted 28")
+	}
+}
+
 func TestMonthDaysAndSteps(t *testing.T) {
 	m := diary.MonthOf(diary.NewDate(2028, time.February, 15))
 	if m.String() != "2028-02" || m.First().String() != "2028-02-01" || m.Last().String() != "2028-02-29" {

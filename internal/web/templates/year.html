@@ -1,0 +1,29 @@
+{{template "head" "Training calendar"}}
+{{template "page-top" .}}
+{{template "year-period" .Period}}
+{{template "page-bottom" .}}
+{{- define "year-period"}}
+<div id="period" class="period" hx-get="/year/{{.Year}}" hx-trigger="{{synced}} from:body" hx-swap="outerHTML">
+<header class="top-app-bar period-bar">
+<a class="icon-button" href="/year/{{.Year.Prev}}" hx-get="/year/{{.Year.Prev}}"{{template "period-link"}} aria-label="Previous year">{{template "icon" "prev"}}</a>
+<h1>{{.Year}}</h1>
+<a class="icon-button" href="/year/{{.Year.Next}}" hx-get="/year/{{.Year.Next}}"{{template "period-link"}} aria-label="Next year">{{template "icon" "next"}}</a>
+</header>
+<main>
+{{template "totals-card" .Totals}}
+<h2 class="section-title">Months</h2>
+<ol class="list year-months">
+{{- range .Months}}
+<li class="year-month{{if .Current}} year-month--current{{end}}">
+<a class="year-month__link" href="/month/{{.Month}}" aria-label="{{month .Month}}: {{template "totals-line" .Totals}}">
+<span class="year-month__name">{{.Month.Format "Jan"}}</span>
+<span class="year-month__figures"><span id="month-{{.Month}}-duration">{{hm .Totals.Duration}}</span> · <span id="month-{{.Month}}-distance">{{km .Totals.Distance}} km</span> · <span id="month-{{.Month}}-sessions">{{.Totals.Sessions}}</span> {{if eq .Totals.Sessions 1}}session{{else}}sessions{{end}}</span>
+<span class="year-month__bar"><span class="year-month__fill" style="width: {{.Percent}}%"></span></span>
+</a>
+<button type="button" class="button button--text year-month__sports" hx-get="/month/{{.Month}}/sports" hx-target="#sheet" hx-swap="innerHTML" aria-label="{{month .Month}} by sport">By sport</button>
+</li>
+{{- end}}
+</ol>
+</main>
+</div>
+{{- end}}
