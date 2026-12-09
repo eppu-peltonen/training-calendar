@@ -153,6 +153,7 @@ var english = map[string]string{
 	"login.submit":         "Log in",
 	"login.problem-locked": "Too many wrong passwords. Wait %d minutes, then try again.",
 	"login.problem-wrong":  "Wrong password. Try again.",
+	"login.logout":         "Log out",
 
 	"settings.title":        "Settings",
 	"settings.lang":         "Language",
@@ -167,6 +168,7 @@ var english = map[string]string{
 	"error.data":         "Could not read or save the data. Check the server log.",
 	"error.session":      "Could not check the login. Check the server log.",
 	"error.login":        "Could not log in. Check the server log.",
+	"error.logout":       "Could not log out. Check the server log, then try again.",
 	"error.log-in-first": "Log in first.",
 	"error.csrf":         "The request lacks the page's CSRF token. Reload the page and try again.",
 	"error.no-day":       "No such day. Write the date as YYYY-MM-DD, as in %s.",

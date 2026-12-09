@@ -17,5 +17,6 @@
 </fieldset>
 {{- end}}
 </form>
+<div class="period-actions"><button type="button" class="button button--text button--danger" id="logout" hx-post="/logout" hx-swap="none" hx-disabled-elt="this">{{t "login.logout"}}</button></div>
 </main>
 {{template "page-bottom" .}}

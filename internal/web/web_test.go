@@ -236,6 +236,52 @@ func TestLoginSetsALongLivedSessionCookie(t *testing.T) {
 	}
 }
 
+func TestLogoutEndsTheSession(t *testing.T) {
+	app := syncedApp(t, diary.NewDate(2026, time.December, 3))
+	if body := app.get(t, "/settings"); !strings.Contains(body, `hx-post="/logout"`) {
+		t.Fatalf("the settings page has no logout button:\n%s", body)
+	}
+	session := app.logIn(t)
+
+	req := httptest.NewRequest(http.MethodPost, "/logout", nil)
+	req.AddCookie(session)
+	req.Header.Set("HX-Request", "true")
+	req.Header.Set("X-CSRF-Token", auth.Token(session.Value).CSRF())
+	rec := app.do(req)
+
+	if rec.Code != http.StatusOK || rec.Header().Get("HX-Redirect") != "/login" {
+		t.Errorf("POST /logout: status %d, HX-Redirect %q; want 200 to /login", rec.Code, rec.Header().Get("HX-Redirect"))
+	}
+	cleared := false
+	for _, c := range rec.Result().Cookies() {
+		cleared = cleared || (c.Name == "session" && c.Value == "" && c.MaxAge < 0)
+	}
+	if !cleared {
+		t.Errorf("logout did not clear the session cookie: %v", rec.Result().Cookies())
+	}
+	again := httptest.NewRequest(http.MethodGet, "/", nil)
+	again.AddCookie(session) // a copy of the cookie kept from before
+	if rec := app.do(again); rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/login" {
+		t.Errorf("GET / with the ended session: status %d to %q, want a redirect to /login", rec.Code, rec.Header().Get("Location"))
+	}
+}
+
+func TestLogoutNeedsTheCSRFHeader(t *testing.T) {
+	app := syncedApp(t, diary.NewDate(2026, time.December, 3))
+	session := app.logIn(t)
+
+	forged := httptest.NewRequest(http.MethodPost, "/logout", nil)
+	forged.AddCookie(session)
+	if rec := app.do(forged); rec.Code != http.StatusForbidden {
+		t.Errorf("POST /logout without CSRF: status %d, want 403", rec.Code)
+	}
+	page := httptest.NewRequest(http.MethodGet, "/", nil)
+	page.AddCookie(session)
+	if rec := app.do(page); rec.Code != http.StatusOK {
+		t.Errorf("GET / after a refused logout: status %d, want the session kept", rec.Code)
+	}
+}
+
 func TestLoginAttemptsAreLimited(t *testing.T) {
 	app := syncedApp(t, diary.NewDate(2026, time.December, 3))
 	for range 5 {

@@ -101,6 +101,30 @@ func (a *app) login(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
+// logout ends the request's session and clears its cookie, then sends the browser to the
+// login page; htmx follows the HX-Redirect header.
+func (a *app) logout(w http.ResponseWriter, r *http.Request) {
+	if err := a.Store.EndSession(r.Context(), tokenOf(r.Context()).ID()); err != nil {
+		slog.Error("end a session", "err", err)
+		refuse(w, r, http.StatusInternalServerError, msg("error.logout"))
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookie,
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   isHTTPS(r),
+		SameSite: http.SameSiteLaxMode,
+	})
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/login")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
+}
+
 // checkPassword decides a login attempt from client; problem's Key is "" when it may log in.
 func (a *app) checkPassword(client, password string) (status int, problem message) {
 	a.checking.Lock()

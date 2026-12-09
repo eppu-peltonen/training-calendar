@@ -81,6 +81,7 @@ func New(cfg Config) http.Handler {
 	private.HandleFunc("POST /week/{date}/copy", a.copyWeek)
 	private.HandleFunc("GET /settings", a.settingsPage)
 	private.HandleFunc("POST /settings", saveSettings)
+	private.HandleFunc("POST /logout", a.logout)
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
