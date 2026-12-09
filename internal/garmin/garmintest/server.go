@@ -1,5 +1,5 @@
 // Package garmintest is a fake Garmin Personal API for tests. It serves saved activities and
-// counts the requests it gets.
+// daily data and counts the activity-list requests it gets.
 package garmintest
 
 import (
@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"testing"
@@ -24,6 +25,7 @@ type Server struct {
 
 	mu            sync.Mutex
 	activities    []json.RawMessage
+	daily         Daily
 	tokenRequests int
 	listRequests  int
 	failStatus    int           // when not 0, the list answers with this status
@@ -38,13 +40,54 @@ func NewServer(t testing.TB, activities []json.RawMessage) *Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /personalapitoken-service/personal-api/personal-api-key/token", s.token)
 	mux.HandleFunc("GET /activitylist-service/activities/search/activities", s.list)
+	mux.HandleFunc("GET /usersummary-service/v2/dailysummaries", s.byDateQuery(func(d Daily) []json.RawMessage { return d.Summaries }))
+	mux.HandleFunc("GET /sleep-service/sleep/dailySleepSummariesByDate", s.byDateQuery(func(d Daily) []json.RawMessage { return d.Sleep }))
+	mux.HandleFunc("GET /hrv-service/hrv/daily/{from}/{to}", s.hrv)
+	mux.HandleFunc("GET /biometric-service/heartRateZones/v2", s.zones)
 	s.Server = httptest.NewServer(mux)
 	t.Cleanup(s.Close)
 	return s
 }
 
+// Daily is what the fake serves besides activities: entries of the daily summaries, sleep and
+// HRV answers, each with a calendarDate, and the heart rate zones answer.
+type Daily struct {
+	Summaries []json.RawMessage
+	Sleep     []json.RawMessage
+	HRV       []json.RawMessage // the entries of hrvSummaries
+	Zones     []json.RawMessage
+}
+
 // LoadActivities reads a saved activity-list response.
 func LoadActivities(t testing.TB, path string) []json.RawMessage {
+	t.Helper()
+	return loadList(t, path)
+}
+
+// LoadDaily reads the saved daily answers in dir: dailysummaries.json, sleep.json, hrv.json
+// and heartratezones.json.
+func LoadDaily(t testing.TB, dir string) Daily {
+	t.Helper()
+	var hrv struct {
+		Summaries []json.RawMessage `json:"hrvSummaries"`
+	}
+	path := filepath.Join(dir, "hrv.json")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(data, &hrv); err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+	return Daily{
+		Summaries: loadList(t, filepath.Join(dir, "dailysummaries.json")),
+		Sleep:     loadList(t, filepath.Join(dir, "sleep.json")),
+		HRV:       hrv.Summaries,
+		Zones:     loadList(t, filepath.Join(dir, "heartratezones.json")),
+	}
+}
+
+func loadList(t testing.TB, path string) []json.RawMessage {
 	t.Helper()
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -55,6 +98,13 @@ func LoadActivities(t testing.TB, path string) []json.RawMessage {
 		t.Fatalf("%s: %v", path, err)
 	}
 	return list
+}
+
+// SetDaily serves d from now on; until it is called, the daily answers are empty.
+func (s *Server) SetDaily(d Daily) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.daily = d
 }
 
 // TokenRequests is how many times the key was exchanged for a token.
@@ -166,6 +216,66 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 		page = match[start:min(start+limit, len(match))]
 	}
 	writeJSON(w, page)
+}
+
+// byDateQuery serves the entries pick chooses whose calendarDate is within the startDate and
+// endDate the request asks for.
+func (s *Server) byDateQuery(pick func(Daily) []json.RawMessage) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !authorized(w, r) {
+			return
+		}
+		q := r.URL.Query()
+		s.mu.Lock()
+		entries := pick(s.daily)
+		s.mu.Unlock()
+		writeJSON(w, between(entries, q.Get("startDate"), q.Get("endDate")))
+	}
+}
+
+func (s *Server) hrv(w http.ResponseWriter, r *http.Request) {
+	if !authorized(w, r) {
+		return
+	}
+	s.mu.Lock()
+	entries := s.daily.HRV
+	s.mu.Unlock()
+	writeJSON(w, map[string]any{"hrvSummaries": between(entries, r.PathValue("from"), r.PathValue("to"))})
+}
+
+func (s *Server) zones(w http.ResponseWriter, r *http.Request) {
+	if !authorized(w, r) {
+		return
+	}
+	s.mu.Lock()
+	sets := s.daily.Zones
+	s.mu.Unlock()
+	if sets == nil {
+		sets = []json.RawMessage{}
+	}
+	writeJSON(w, sets)
+}
+
+func authorized(w http.ResponseWriter, r *http.Request) bool {
+	if r.Header.Get("Authorization") != "Bearer "+Token {
+		http.Error(w, `{"message":"invalid token"}`, http.StatusUnauthorized)
+		return false
+	}
+	return true
+}
+
+// between returns the entries whose calendarDate is from one date to another, both included.
+func between(entries []json.RawMessage, from, to string) []json.RawMessage {
+	match := []json.RawMessage{}
+	for _, raw := range entries {
+		var e struct {
+			CalendarDate string `json:"calendarDate"`
+		}
+		if json.Unmarshal(raw, &e) == nil && e.CalendarDate >= from && e.CalendarDate <= to {
+			match = append(match, raw)
+		}
+	}
+	return match
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

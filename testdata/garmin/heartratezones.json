@@ -1,0 +1,4 @@
+[
+  {"sport": "DEFAULT", "trainingMethod": "HR_MAX_BASED", "zone1Floor": 104, "zone2Floor": 124, "zone3Floor": 145, "zone4Floor": 165, "zone5Floor": 186, "maxHeartRateUsed": 207, "restingHeartRateUsed": 47},
+  {"sport": "RUNNING", "trainingMethod": "HR_MAX_BASED", "zone1Floor": 106, "zone2Floor": 126, "zone3Floor": 147, "zone4Floor": 167, "zone5Floor": 188, "maxHeartRateUsed": 209, "restingHeartRateUsed": 47}
+]

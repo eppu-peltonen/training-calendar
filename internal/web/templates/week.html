@@ -1,12 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Training calendar</title>
-<link rel="stylesheet" href="/static/app.css">
-<script src="/static/htmx.min.js" defer></script>
-</head>
+{{template "head" "Training calendar"}}
 <body hx-headers='{"X-CSRF-Token": "{{.CSRF}}"}'>
 <header class="top-app-bar">
 <h1>Week {{.Week.Monday.Format "2 Jan"}} – {{.Week.Sunday.Format "2 Jan 2006"}}</h1>
@@ -32,10 +24,10 @@
 <ul class="list">
 {{- range .Activities}}
 <li class="list-item">
-<div class="list-item__leading">{{.LocalDate.Format "Mon 2"}}</div>
+<a class="list-item__leading" href="/day/{{.LocalDate}}">{{.LocalDate.Format "Mon 2"}}</a>
 <div class="list-item__content">
-<div class="list-item__headline">{{.Name}}</div>
-<div class="list-item__supporting">{{.Sport}} · {{hm .Duration}}{{if .Distance}} · {{km .Distance}} km{{end}} · {{kcal .Calories}} kcal</div>
+<a class="list-item__headline list-item__link" href="/activity/{{.ID}}">{{.Name}}</a>
+<div class="list-item__supporting">{{if .Excluded}}{{template "excluded-chip"}} {{end}}{{.Sport}} · {{hm .Duration}}{{if .Distance}} · {{km .Distance}} km{{end}} · {{kcal .Calories}} kcal</div>
 </div>
 <div class="list-item__trailing">{{.Start.Format "15:04"}}</div>
 </li>

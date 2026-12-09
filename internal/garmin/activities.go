@@ -64,7 +64,34 @@ type wireActivity struct {
 	AerobicTrainingEffect   *float64 `json:"aerobicTrainingEffect"`
 	AnaerobicTrainingEffect *float64 `json:"anaerobicTrainingEffect"`
 	ActivityTrainingLoad    *float64 `json:"activityTrainingLoad"`
+	ElevationGain           *float64 `json:"elevationGain"` // metres
+	// The seconds in heart rate zones 1 to 5. The field note (docs/garmin-fields.md) records
+	// that the list carries them, so the activity file is not parsed for zones.
+	Zone1 *float64 `json:"hrTimeInZone_1"`
+	Zone2 *float64 `json:"hrTimeInZone_2"`
+	Zone3 *float64 `json:"hrTimeInZone_3"`
+	Zone4 *float64 `json:"hrTimeInZone_4"`
+	Zone5 *float64 `json:"hrTimeInZone_5"`
 }
+
+// zones is the time in each heart rate zone, or nil when the entry has no zone times at all;
+// a zone missing beside others counts as no time.
+func (w wireActivity) zones() *diary.Zones {
+	var z diary.Zones
+	known := false
+	for i, s := range [diary.ZoneCount]*float64{w.Zone1, w.Zone2, w.Zone3, w.Zone4, w.Zone5} {
+		if s != nil {
+			z[i] = seconds(*s)
+			known = true
+		}
+	}
+	if !known {
+		return nil
+	}
+	return &z
+}
+
+func seconds(s float64) time.Duration { return time.Duration(s * float64(time.Second)) }
 
 func parseActivity(raw json.RawMessage) (diary.Activity, error) {
 	var w wireActivity
@@ -83,11 +110,13 @@ func parseActivity(raw json.RawMessage) (diary.Activity, error) {
 		Sport:           w.ActivityType.TypeKey,
 		Name:            w.ActivityName,
 		Start:           start,
-		Duration:        time.Duration(w.Duration * float64(time.Second)),
+		Duration:        seconds(w.Duration),
 		Distance:        w.Distance,
 		Calories:        w.Calories,
 		AvgHR:           w.AverageHR,
 		MaxHR:           w.MaxHR,
+		Ascent:          w.ElevationGain,
+		Zones:           w.zones(),
 		AerobicEffect:   w.AerobicTrainingEffect,
 		AnaerobicEffect: w.AnaerobicTrainingEffect,
 		Load:            w.ActivityTrainingLoad,

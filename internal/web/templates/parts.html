@@ -1,0 +1,41 @@
+{{- define "head"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.}}</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+</head>
+{{- end}}
+{{- define "missing"}}<span class="missing">Missing</span>{{end}}
+{{- define "excluded-chip"}}<span class="chip">Excluded</span>{{end}}
+{{- define "effort"}}
+{{- with source .}}<span class="effort" role="img" aria-label="Effort {{$.Dots}} of 5, {{.}}">
+{{- range dots $}}<span class="effort__dot{{if .}} effort__dot--on{{end}}"></span>{{end -}}
+</span>
+{{- else}}{{template "missing"}}{{end}}
+{{- end}}
+{{- define "note-form"}}
+<form class="note" id="note-{{.ID}}" hx-post="/activity/{{.ID}}/note" hx-swap="outerHTML">
+<div class="outlined-field">
+<textarea class="outlined-field__input" id="note-text-{{.ID}}" name="note" rows="4" maxlength="4000" placeholder=" ">{{.Note}}</textarea>
+<label class="outlined-field__label" for="note-text-{{.ID}}">Note</label>
+</div>
+{{- if .Problem}}
+<p class="note__problem" role="alert">{{.Problem}}</p>
+{{- end}}
+<div class="note__actions">
+{{- if .Saved}}<span class="note__saved" role="status">Saved</span>{{end}}
+<button type="submit" class="button button--filled">Save note</button>
+</div>
+</form>
+{{- end}}
+{{- define "exclude-switch"}}
+<form class="switch-row" id="exclude-{{.ID}}" hx-post="/activity/{{.ID}}/excluded" hx-trigger="change" hx-swap="outerHTML">
+<label class="switch-row__label" for="excluded-{{.ID}}">Exclude from totals
+<span class="switch-row__supporting">{{if .Excluded}}Left out of totals, still shown and marked excluded.{{else}}Counted in totals.{{end}}</span>
+</label>
+<input class="switch" type="checkbox" role="switch" id="excluded-{{.ID}}" name="excluded"{{if .Excluded}} checked{{end}}>
+</form>
+{{- end}}

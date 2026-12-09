@@ -9,10 +9,8 @@ import (
 	"html/template"
 	"io/fs"
 	"log/slog"
-	"math"
 	"net/http"
 	"sync"
-	"time"
 
 	"training-calendar/internal/auth"
 	"training-calendar/internal/diary"
@@ -26,12 +24,7 @@ var templateFiles embed.FS
 //go:embed static
 var staticFiles embed.FS
 
-var pages = template.Must(template.New("").Funcs(template.FuncMap{
-	"hm":   hoursMinutes,
-	"km":   kilometres,
-	"kcal": func(c float64) string { return fmt.Sprintf("%.0f", c) },
-	"when": func(t time.Time) string { return t.Format("Mon 2 Jan 15:04") },
-}).ParseFS(templateFiles, "templates/*.html"))
+var pages = template.Must(template.New("").Funcs(formats).ParseFS(templateFiles, "templates/*.html"))
 
 // Config is what the app needs.
 type Config struct {
@@ -59,6 +52,10 @@ func New(cfg Config) http.Handler {
 	private := http.NewServeMux()
 	private.HandleFunc("GET /{$}", a.weekPage)
 	private.HandleFunc("POST /sync", a.sync)
+	private.HandleFunc("GET /day/{date}", a.dayPage)
+	private.HandleFunc("GET /activity/{id}", a.sessionPage)
+	private.HandleFunc("POST /activity/{id}/note", a.saveNote)
+	private.HandleFunc("POST /activity/{id}/excluded", a.setExcluded)
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
@@ -116,13 +113,8 @@ func render(w http.ResponseWriter, status int, name string, data any) {
 	}
 }
 
-// hoursMinutes writes a duration as h:mm, rounded to the minute.
-func hoursMinutes(d time.Duration) string {
-	m := int(d.Round(time.Minute) / time.Minute)
-	return fmt.Sprintf("%d:%02d", m/60, m%60)
-}
-
-// kilometres writes metres as kilometres with two decimals.
-func kilometres(m float64) string {
-	return fmt.Sprintf("%.2f", math.Round(m/10)/100)
+// failed answers a request whose data could not be read or written, logging why.
+func failed(w http.ResponseWriter, what string, err error) {
+	slog.Error(what, "err", err)
+	http.Error(w, "Could not "+what+". Check the server log.", http.StatusInternalServerError)
 }

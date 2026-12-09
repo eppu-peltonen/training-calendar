@@ -43,6 +43,7 @@ func syncedApp(t *testing.T, today diary.Date) testApp {
 	t.Helper()
 	ctx := context.Background()
 	srv := garmintest.NewServer(t, garmintest.LoadActivities(t, "../../testdata/garmin/activities.json"))
+	srv.SetDaily(garmintest.LoadDaily(t, "../../testdata/garmin"))
 	client := garmin.New(garmin.Config{BaseURL: srv.URL, Key: garmintest.Key, HTTP: srv.Client()})
 	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "app.db"))
 	if err != nil {

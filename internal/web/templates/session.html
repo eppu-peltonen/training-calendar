@@ -1,0 +1,46 @@
+{{template "head" (printf "%s · Training calendar" .Activity.Name)}}
+<body hx-headers='{"X-CSRF-Token": "{{.CSRF}}"}'>
+<header class="top-app-bar">
+<a class="button button--text top-app-bar__back" href="/day/{{.Activity.LocalDate}}">{{.Activity.LocalDate.Format "Mon 2 Jan"}}</a>
+<h1>{{.Activity.Name}}{{if .Activity.Excluded}} {{template "excluded-chip"}}{{end}}</h1>
+</header>
+<main>
+{{- with .Activity}}
+<section class="card" aria-label="Session">
+<dl class="details">
+<div><dt>Sport</dt><dd id="sport">{{.Sport}}</dd></div>
+<div><dt>Start</dt><dd id="start">{{.Start.Format "Mon 2 Jan 2006 15:04"}}</dd></div>
+<div><dt>Duration</dt><dd id="duration">{{hm .Duration}}</dd></div>
+<div><dt>Distance</dt><dd id="distance">{{if .Distance}}{{km .Distance}} km{{else}}{{template "missing"}}{{end}}</dd></div>
+<div><dt>Average heart rate</dt><dd id="avg-hr">{{with .AvgHR}}{{whole .}} bpm{{else}}{{template "missing"}}{{end}}</dd></div>
+<div><dt>Maximum heart rate</dt><dd id="max-hr">{{with .MaxHR}}{{whole .}} bpm{{else}}{{template "missing"}}{{end}}</dd></div>
+<div><dt>{{if .ShowsPace}}Pace{{else}}Speed{{end}}</dt><dd id="rate">{{with rate .}}{{.}}{{else}}{{template "missing"}}{{end}}</dd></div>
+<div><dt>Ascent</dt><dd id="ascent">{{with .Ascent}}{{whole .}} m{{else}}{{template "missing"}}{{end}}</dd></div>
+<div><dt>Calories</dt><dd id="calories">{{if .Calories}}{{kcal .Calories}} kcal{{else}}{{template "missing"}}{{end}}</dd></div>
+<div><dt>Aerobic training effect</dt><dd id="aerobic-effect">{{with .AerobicEffect}}{{tenths .}}{{else}}{{template "missing"}}{{end}}</dd></div>
+<div><dt>Anaerobic training effect</dt><dd id="anaerobic-effect">{{with .AnaerobicEffect}}{{tenths .}}{{else}}{{template "missing"}}{{end}}</dd></div>
+<div><dt>Effort</dt><dd id="effort">{{template "effort" $.Effort}}</dd></div>
+</dl>
+</section>
+{{- end}}
+<h2 class="section-title">Time in heart rate zones</h2>
+{{- if .Zones}}
+<ul class="list zones" id="zones">
+{{- range .Zones}}
+<li class="zone">
+<span class="zone__name">Zone {{.Zone}}</span>
+<span class="zone__limits">{{.Limits}}</span>
+<span class="zone__bar"><span class="zone__fill" style="width: {{.Percent}}%"></span></span>
+<span class="zone__time" id="zone-{{.Zone}}">{{hm .Time}}</span>
+</li>
+{{- end}}
+</ul>
+{{- else}}
+<p class="empty" id="zones">{{template "missing"}}: Garmin recorded no time in heart rate zones for this session.</p>
+{{- end}}
+<h2 class="section-title">Your note</h2>
+{{template "note-form" .Note}}
+{{template "exclude-switch" .Activity}}
+</main>
+</body>
+</html>
