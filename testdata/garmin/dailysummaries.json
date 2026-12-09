@@ -1,6 +1,8 @@
-[
-  {"calendarDate": "2026-12-02", "totalKilocalories": 2650.0, "activeKilocalories": 480.0, "restingHeartRate": 47, "totalSteps": 8120},
-  {"calendarDate": "2026-12-03", "totalKilocalories": 2410.0, "activeKilocalories": 260.0, "restingHeartRate": 46, "totalSteps": 6450},
-  {"calendarDate": "2026-12-04", "totalKilocalories": 3300.0, "activeKilocalories": 1150.0, "restingHeartRate": 48, "totalSteps": 4210},
-  {"calendarDate": "2026-12-05", "totalKilocalories": 2380.0, "activeKilocalories": 210.0, "totalSteps": 5300}
-]
+{
+  "data": [
+    {"calendarDate": "2026-12-02", "source": "garmin", "movement": {"steps": {"goal": 10000, "value": 8120}}, "calories": {"burnedResting": 2170, "burnedActive": 480, "burnedTotal": 2650}, "heartRate": {"minValue": 49, "maxValue": 140, "restingValue": 47}},
+    {"calendarDate": "2026-12-03", "source": "garmin", "movement": {"steps": {"goal": 10000, "value": 6450}}, "calories": {"burnedResting": 2150, "burnedActive": 260, "burnedTotal": 2410}, "heartRate": {"minValue": 48, "maxValue": 140, "restingValue": 46}},
+    {"calendarDate": "2026-12-04", "source": "garmin", "movement": {"steps": {"goal": 10000, "value": 4210}}, "calories": {"burnedResting": 2150, "burnedActive": 1150, "burnedTotal": 3300}, "heartRate": {"minValue": 50, "maxValue": 140, "restingValue": 48}},
+    {"calendarDate": "2026-12-05", "source": "garmin", "movement": {"steps": {"goal": 10000, "value": 5300}}, "calories": {"burnedResting": 2170, "burnedActive": 210, "burnedTotal": 2380}, "heartRate": {"minValue": 51, "maxValue": 120}}
+  ]
+}

@@ -16,12 +16,16 @@ const (
 	hrvPath       = "/hrv-service/hrv/daily/" // followed by {start}/{end}
 )
 
-// The parts of the daily answers the app reads. docs/garmin-fields.md records these shapes
-// as assumptions still to confirm against the real API.
+// The parts of the daily answers the app reads, as docs/garmin-fields.md records them from
+// the real API.
 type (
-	wireSummary struct {
-		CalendarDate     string   `json:"calendarDate"`
-		RestingHeartRate *float64 `json:"restingHeartRate"`
+	wireSummaries struct {
+		Data []struct {
+			CalendarDate string `json:"calendarDate"`
+			HeartRate    struct {
+				RestingValue *float64 `json:"restingValue"`
+			} `json:"heartRate"`
+		} `json:"data"`
 	}
 	wireSleep struct {
 		CalendarDate     string   `json:"calendarDate"`
@@ -40,7 +44,7 @@ type (
 func (c *Client) Days(ctx context.Context, from, to diary.Date) ([]diary.Day, error) {
 	q := "?" + url.Values{"startDate": {from.String()}, "endDate": {to.String()}}.Encode()
 	var (
-		summaries []wireSummary
+		summaries wireSummaries
 		sleep     []wireSleep
 		hrv       wireHRV
 	)
@@ -54,8 +58,8 @@ func (c *Client) Days(ctx context.Context, from, to diary.Date) ([]diary.Day, er
 		return nil, err
 	}
 	days := dayset{}
-	for _, s := range summaries {
-		if err := days.set(s.CalendarDate, func(d *diary.Day) { d.RestingHR = s.RestingHeartRate }); err != nil {
+	for _, s := range summaries.Data {
+		if err := days.set(s.CalendarDate, func(d *diary.Day) { d.RestingHR = s.HeartRate.RestingValue }); err != nil {
 			return nil, err
 		}
 	}
