@@ -5,12 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Training calendar</title>
 <link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
 </head>
-<body>
+<body hx-headers='{"X-CSRF-Token": "{{.CSRF}}"}'>
 <header class="top-app-bar">
 <h1>Week {{.Week.Monday.Format "2 Jan"}} – {{.Week.Sunday.Format "2 Jan 2006"}}</h1>
 </header>
-<main>
+{{template "sync-status" .Health}}
+<div hx-post="/sync" hx-trigger="load" hx-target="#sync-status" hx-swap="outerHTML"></div>
+<main id="week">
+{{template "week-body" .}}
+</main>
+</body>
+</html>
+{{- define "week-body"}}
 <section class="card" aria-label="Week totals">
 <dl class="totals">
 <div><dt>Sessions</dt><dd id="total-sessions">{{.Totals.Sessions}}</dd></div>
@@ -36,6 +44,10 @@
 {{- else}}
 <p class="empty">No sessions this week.</p>
 {{- end}}
-</main>
-</body>
-</html>
+{{- end}}
+{{- define "synced"}}
+{{template "sync-status" .Health}}
+<div hx-swap-oob="innerHTML:#week">
+{{template "week-body" .}}
+</div>
+{{- end}}

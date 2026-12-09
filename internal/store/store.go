@@ -33,5 +33,14 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	return &Store{db: db}, nil
 }
 
+// SnapshotTo writes a consistent copy of the database to a new file at path. The copy opens
+// with Open like the original.
+func (s *Store) SnapshotTo(ctx context.Context, path string) error {
+	if _, err := s.db.ExecContext(ctx, "VACUUM INTO ?", path); err != nil {
+		return fmt.Errorf("snapshot the database to %s: %w", path, err)
+	}
+	return nil
+}
+
 // Close closes the database.
 func (s *Store) Close() error { return s.db.Close() }

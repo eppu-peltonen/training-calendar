@@ -2,13 +2,17 @@ package web_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"training-calendar/internal/auth"
 	"training-calendar/internal/diary"
 	"training-calendar/internal/garmin"
 	"training-calendar/internal/garmin/garmintest"
@@ -17,9 +21,25 @@ import (
 	"training-calendar/internal/web"
 )
 
+const password = "a long test password for the one user"
+
+var passwordHash = sync.OnceValue(func() auth.Hash {
+	h, err := auth.NewHash(password)
+	if err != nil {
+		panic(err)
+	}
+	return h
+})
+
+type testApp struct {
+	http.Handler
+	garmin *garmintest.Server
+	db     *store.Store
+}
+
 // syncedApp syncs the saved Garmin fixtures into a new database and returns the app on it,
 // with today as the current date.
-func syncedApp(t *testing.T, today diary.Date) http.Handler {
+func syncedApp(t *testing.T, today diary.Date) testApp {
 	t.Helper()
 	ctx := context.Background()
 	srv := garmintest.NewServer(t, garmintest.LoadActivities(t, "../../testdata/garmin/activities.json"))
@@ -33,21 +53,78 @@ func syncedApp(t *testing.T, today diary.Date) http.Handler {
 	if _, err := garminsync.Run(ctx, client, db, syncedOn); err != nil {
 		t.Fatal(err)
 	}
-	return web.New(db, func() diary.Date { return today })
+	midnight, err := time.Parse(time.DateOnly, today.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	noon := midnight.Add(12 * time.Hour)
+	clock := diary.Clock{Now: func() time.Time { return noon }, Home: time.UTC}
+	h := web.New(web.Config{
+		Store:    db,
+		Clock:    clock,
+		Password: passwordHash(),
+		Sync:     garminsync.NewSyncer(client, db, clock).Sync,
+	})
+	return testApp{Handler: h, garmin: srv, db: db}
 }
 
-func get(t *testing.T, h http.Handler, path string) string {
-	t.Helper()
+func (a testApp) do(req *http.Request) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	a.ServeHTTP(rec, req)
+	return rec
+}
+
+func (a testApp) tryLogin(pw string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(url.Values{"password": {pw}}.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	return a.do(req)
+}
+
+// logIn logs in and returns the session cookie.
+func (a testApp) logIn(t *testing.T) *http.Cookie {
+	t.Helper()
+	rec := a.tryLogin(password)
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/" {
+		t.Fatalf("login: status %d to %q, want a redirect to /", rec.Code, rec.Header().Get("Location"))
+	}
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == "session" {
+			return c
+		}
+	}
+	t.Fatal("login set no session cookie")
+	return nil
+}
+
+// get fetches path logged in and fails unless the answer is 200.
+func (a testApp) get(t *testing.T, path string) string {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	req.AddCookie(a.logIn(t))
+	rec := a.do(req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET %s: status %d", path, rec.Code)
 	}
 	return rec.Body.String()
 }
 
+// syncNow presses the refresh button, logged in, and returns the htmx fragment.
+func (a testApp) syncNow(t *testing.T) string {
+	t.Helper()
+	session := a.logIn(t)
+	req := httptest.NewRequest(http.MethodPost, "/sync", nil)
+	req.AddCookie(session)
+	req.Header.Set("HX-Request", "true")
+	req.Header.Set("X-CSRF-Token", auth.Token(session.Value).CSRF())
+	rec := a.do(req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST /sync: status %d: %s", rec.Code, rec.Body)
+	}
+	return rec.Body.String()
+}
+
 func TestThisWeekShowsTheFixtureWeekTotals(t *testing.T) {
-	body := get(t, syncedApp(t, diary.NewDate(2026, time.December, 3)), "/")
+	body := syncedApp(t, diary.NewDate(2026, time.December, 3)).get(t, "/")
 
 	for _, want := range []string{
 		"Week 30 Nov – 6 Dec 2026",
@@ -72,7 +149,7 @@ func TestThisWeekShowsTheFixtureWeekTotals(t *testing.T) {
 }
 
 func TestSessionAbroadIsListedOnItsLocalDate(t *testing.T) {
-	body := get(t, syncedApp(t, diary.NewDate(2026, time.December, 6)), "/")
+	body := syncedApp(t, diary.NewDate(2026, time.December, 6)).get(t, "/")
 
 	for _, item := range strings.Split(body, `<li class="list-item">`) {
 		if strings.Contains(item, "New York Running") {
@@ -86,11 +163,136 @@ func TestSessionAbroadIsListedOnItsLocalDate(t *testing.T) {
 }
 
 func TestStylesheetIsServed(t *testing.T) {
-	css := get(t, syncedApp(t, diary.NewDate(2026, time.December, 3)), "/static/app.css")
+	css := syncedApp(t, diary.NewDate(2026, time.December, 3)).get(t, "/static/app.css")
 
-	for _, want := range []string{"--md-sys-color-primary:", "--md-sys-typescale-body-large:", "--md-sys-shape-corner-medium:", ".card", ".list-item"} {
+	for _, want := range []string{"--md-sys-color-primary:", "--md-sys-typescale-body-large:", "--md-sys-shape-corner-medium:", ".card", ".list-item", ".banner", ".button"} {
 		if !strings.Contains(css, want) {
 			t.Errorf("stylesheet lacks %s", want)
 		}
+	}
+}
+
+func TestRequestsWithoutLoginAreRefused(t *testing.T) {
+	app := syncedApp(t, diary.NewDate(2026, time.December, 3))
+
+	page := app.do(httptest.NewRequest(http.MethodGet, "/", nil))
+	if page.Code != http.StatusSeeOther || page.Header().Get("Location") != "/login" {
+		t.Errorf("GET / without login: status %d to %q, want a redirect to /login", page.Code, page.Header().Get("Location"))
+	}
+
+	fragment := httptest.NewRequest(http.MethodPost, "/sync", nil)
+	fragment.Header.Set("HX-Request", "true")
+	rec := app.do(fragment)
+	if rec.Code != http.StatusUnauthorized || rec.Header().Get("HX-Redirect") != "/login" {
+		t.Errorf("htmx POST /sync without login: status %d, HX-Redirect %q; want 401 to /login", rec.Code, rec.Header().Get("HX-Redirect"))
+	}
+	if app.garmin.ListRequests() != 1 {
+		t.Error("a request without login started a sync")
+	}
+
+	forged := httptest.NewRequest(http.MethodGet, "/", nil)
+	forged.AddCookie(&http.Cookie{Name: "session", Value: "made-up"})
+	if rec := app.do(forged); rec.Code != http.StatusSeeOther {
+		t.Errorf("GET / with a made-up session: status %d, want a redirect", rec.Code)
+	}
+
+	for _, open := range []string{"/login", "/static/app.css", "/static/htmx.min.js"} {
+		if rec := app.do(httptest.NewRequest(http.MethodGet, open, nil)); rec.Code != http.StatusOK {
+			t.Errorf("GET %s without login: status %d, want 200", open, rec.Code)
+		}
+	}
+}
+
+func TestLoginSetsALongLivedSessionCookie(t *testing.T) {
+	app := syncedApp(t, diary.NewDate(2026, time.December, 3))
+
+	wrong := app.tryLogin("not the password at all")
+	if wrong.Code != http.StatusUnauthorized || !strings.Contains(wrong.Body.String(), "Wrong password") {
+		t.Errorf("wrong password: status %d:\n%s", wrong.Code, wrong.Body)
+	}
+	c := app.logIn(t)
+	if !c.HttpOnly || c.SameSite != http.SameSiteLaxMode || c.MaxAge < 365*24*3600 {
+		t.Errorf("session cookie = %+v, want HttpOnly, SameSite=Lax and a year or more", c)
+	}
+}
+
+func TestLoginAttemptsAreLimited(t *testing.T) {
+	app := syncedApp(t, diary.NewDate(2026, time.December, 3))
+	for range 5 {
+		app.tryLogin("not the password at all")
+	}
+
+	rec := app.tryLogin(password)
+	if rec.Code != http.StatusTooManyRequests || !strings.Contains(rec.Body.String(), "Wait 15 minutes") {
+		t.Errorf("sixth attempt: status %d, want 429 with what to do:\n%s", rec.Code, rec.Body)
+	}
+}
+
+func TestChangesNeedTheCSRFHeaderThePageGives(t *testing.T) {
+	app := syncedApp(t, diary.NewDate(2026, time.December, 3))
+	session := app.logIn(t)
+	page := httptest.NewRequest(http.MethodGet, "/", nil)
+	page.AddCookie(session)
+	csrf := auth.Token(session.Value).CSRF()
+	if body := app.do(page).Body.String(); !strings.Contains(body, `hx-headers='{"X-CSRF-Token": "`+csrf+`"}'`) {
+		t.Errorf("the page does not give htmx the CSRF token:\n%s", body)
+	}
+
+	for _, sent := range []string{"", auth.Token("another session").CSRF()} {
+		req := httptest.NewRequest(http.MethodPost, "/sync", nil)
+		req.AddCookie(session)
+		req.Header.Set("X-CSRF-Token", sent)
+		if rec := app.do(req); rec.Code != http.StatusForbidden {
+			t.Errorf("POST /sync with CSRF %q: status %d, want 403", sent, rec.Code)
+		}
+	}
+}
+
+func TestGarminFailureShowsWithItsTimeAndReason(t *testing.T) {
+	app := syncedApp(t, diary.NewDate(2026, time.December, 3))
+	app.garmin.Fail(http.StatusServiceUnavailable)
+
+	body := app.syncNow(t)
+
+	if !strings.Contains(body, `id="sync-failure"`) || !strings.Contains(body, "Thu 3 Dec 12:00") || !strings.Contains(body, "503") {
+		t.Errorf("the status lacks the failure's time and reason:\n%s", body)
+	}
+	if st, err := app.db.SyncState(context.Background()); err != nil || !strings.Contains(st.LastError, "503") {
+		t.Errorf("sync_state = %+v, %v; want the 503 recorded", st, err)
+	}
+}
+
+func TestKeyExpiringInTenDaysShowsTheWarning(t *testing.T) {
+	today := diary.NewDate(2026, time.December, 3)
+	app := syncedApp(t, today)
+	if err := app.db.SetKeyExpiry(context.Background(), today.AddDays(10)); err != nil {
+		t.Fatal(err)
+	}
+
+	body := app.get(t, "/")
+
+	if !strings.Contains(body, "The Garmin key expires in 10 days, on 13 Dec 2026.") {
+		t.Errorf("the page lacks the key warning:\n%s", body)
+	}
+}
+
+func TestOpeningTheAppSyncsAndShowsANewWorkout(t *testing.T) {
+	app := syncedApp(t, diary.NewDate(2026, time.December, 3))
+	page := app.get(t, "/")
+	if !strings.Contains(page, `hx-post="/sync" hx-trigger="load"`) {
+		t.Fatalf("the page does not sync when it opens:\n%s", page)
+	}
+	app.garmin.AddActivity(json.RawMessage(`{
+		"activityId": 10000000099, "activityName": "Fresh Classic Skiing",
+		"startTimeLocal": "2026-12-03 07:00:00", "startTimeGMT": "2026-12-03 05:00:00",
+		"activityType": {"typeKey": "skating_ws"}, "distance": 10000.0, "duration": 3600.0, "calories": 600.0}`))
+
+	body := app.syncNow(t) // what the load trigger asks for
+
+	if !strings.Contains(body, `hx-swap-oob="innerHTML:#week"`) || !strings.Contains(body, "Fresh Classic Skiing") {
+		t.Errorf("the sync answer does not bring the new workout into the week:\n%s", body)
+	}
+	if !strings.Contains(body, "Synced Thu 3 Dec 12:00") || strings.Contains(body, `id="sync-failure"`) {
+		t.Errorf("the status does not show the sync:\n%s", body)
 	}
 }

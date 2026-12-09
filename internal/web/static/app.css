@@ -226,3 +226,135 @@ main {
   font: var(--md-sys-typescale-body-medium);
   color: var(--md-sys-color-on-surface-variant);
 }
+
+/* Buttons: filled and text, with M3's state layer */
+
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 1.5rem;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  font: var(--md-sys-typescale-label-large);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0;
+}
+
+.button:hover::after {
+  opacity: 0.08;
+}
+
+.button:focus-visible::after,
+.button:active::after {
+  opacity: 0.1;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.38;
+}
+
+.button:disabled::after {
+  opacity: 0;
+}
+
+.button--filled {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.button--text {
+  padding: 0 0.75rem;
+  background: transparent;
+  color: var(--md-sys-color-primary);
+}
+
+/* Sync status: a line with the last sync and a refresh button, and banners for problems */
+
+.sync-status {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0 1rem 0.5rem;
+}
+
+.sync-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font: var(--md-sys-typescale-body-medium);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.banner {
+  margin: 0 0 0.5rem;
+  padding: 1rem;
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.banner__text {
+  margin: 0;
+  font: var(--md-sys-typescale-body-medium);
+}
+
+.banner--error {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.banner--warning {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+/* Login: an outlined text field and a filled button on a card */
+
+.login {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 24rem;
+  margin: 2rem auto 0;
+}
+
+.login__problem {
+  margin: 0;
+  font: var(--md-sys-typescale-body-medium);
+  color: var(--md-sys-color-error);
+}
+
+.text-field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.text-field__label {
+  font: var(--md-sys-typescale-body-small);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.text-field__input {
+  min-height: 56px;
+  padding: 0 1rem;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font: var(--md-sys-typescale-body-large);
+}
+
+.text-field__input:focus {
+  outline: none;
+  border: 2px solid var(--md-sys-color-primary);
+  padding: 0 calc(1rem - 1px);
+}

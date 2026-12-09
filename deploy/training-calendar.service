@@ -1,0 +1,32 @@
+# systemd unit for the training calendar; docs/deploy.md says how to install it.
+[Unit]
+Description=Training calendar
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/training-calendar serve
+EnvironmentFile=/etc/training-calendar/env
+# The database, its snapshots and the HTTPS certificates live in the state directory, which
+# the VPS provider's daily backup copies off the host.
+Environment=DB_PATH=/var/lib/training-calendar/training-calendar.db
+StateDirectory=training-calendar
+StateDirectoryMode=0700
+DynamicUser=yes
+# Ports 80 and 443 without running as root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

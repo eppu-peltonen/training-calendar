@@ -30,6 +30,26 @@ func TestWeekOfRunsMondayToSunday(t *testing.T) {
 	}
 }
 
+func TestDaysUntilCountsCalendarDays(t *testing.T) {
+	d := diary.NewDate(2026, time.December, 8)
+	for _, c := range []struct {
+		to   diary.Date
+		want int
+	}{
+		{d, 0},
+		{diary.NewDate(2026, time.December, 18), 10},
+		{diary.NewDate(2027, time.March, 29), 111}, // across the change to summer time
+		{diary.NewDate(2026, time.December, 1), -7},
+	} {
+		if got := d.DaysUntil(c.to); got != c.want {
+			t.Errorf("DaysUntil(%s) = %d, want %d", c.to, got, c.want)
+		}
+	}
+	if !(diary.Date{}).IsZero() || d.IsZero() {
+		t.Error("IsZero is wrong")
+	}
+}
+
 func TestLocalDateUsesWhereTheSessionHappened(t *testing.T) {
 	// 23:30 in New York on 1 December is already 2 December in Helsinki.
 	ny := time.FixedZone("", -5*3600)

@@ -45,5 +45,11 @@ func (d Date) Weekday() time.Weekday { return d.t.Weekday() }
 // Before reports whether d is earlier than e.
 func (d Date) Before(e Date) bool { return d.t.Before(e.t) }
 
+// DaysUntil returns how many days e is after d; negative when e is earlier.
+func (d Date) DaysUntil(e Date) int { return int(e.t.Sub(d.t) / (24 * time.Hour)) }
+
+// IsZero reports whether d is the zero Date, which stands for no date.
+func (d Date) IsZero() bool { return d.t.IsZero() }
+
 // Format writes the date with a time package layout.
 func (d Date) Format(layout string) string { return d.t.Format(layout) }
