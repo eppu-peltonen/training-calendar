@@ -27,7 +27,7 @@ Checked on 29 Nov 2026 from Garmin's pages and its own Python client.
 | It is pull only, with no webhooks | The app polls for new activities |
 | Rate limits and history depth are not documented | Milestone 0 measures them |
 
-Base URL: `https://personal.connectapi.garmin.com`. The key is created at Garmin Connect web settings and exchanged for a token with `POST /personalapitoken-service/personal-api/personal-api-key/token`.
+Base URL: `https://personal.connectapi.garmin.com`. The key is created at Garmin Connect web settings and exchanged for a token with `POST /personalapitoken-service/personal-api/personal-api-key/token`, sending the key in an `Authorization: ApiKey <key>` header and no body; Garmin answers with the token itself as plain text (a JWT, valid 24 hours). Data requests send it as `Authorization: Bearer <token>`.
 
 ## 3. Scope
 
