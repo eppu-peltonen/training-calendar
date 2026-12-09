@@ -712,7 +712,7 @@ a.list-item__leading {
   color: var(--md-sys-color-on-secondary-container);
 }
 
-/* A period, week or month, with its title between the ways to the one before and after */
+/* A period, week, month or year, with its title between the ways to the one before and after */
 
 .period-bar {
   display: flex;
@@ -1001,6 +1001,69 @@ body:has(.nav-bar) {
   text-decoration: line-through;
 }
 
+/* Year: a row per month that opens it, its figures over a bar as long as its share of the
+ * longest month's time, and a button for its sports at the end */
+
+.year-month {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+}
+
+.year-month + .year-month {
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.year-month__link {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  grid-template-areas:
+    "name figures"
+    "name bar";
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+}
+
+.year-month__name {
+  grid-area: name;
+  font: var(--md-sys-typescale-label-large);
+}
+
+.year-month--current .year-month__name {
+  color: var(--md-sys-color-primary);
+}
+
+.year-month__figures {
+  grid-area: figures;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--md-sys-typescale-body-medium);
+}
+
+.year-month__bar {
+  grid-area: bar;
+  height: 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  overflow: hidden;
+}
+
+.year-month__fill {
+  display: block;
+  height: 100%;
+  background: var(--md-sys-color-primary);
+}
+
+.year-month__sports {
+  flex: none;
+}
+
 /* Navigation bar: 80 px at the bottom, a pill behind the current destination's icon */
 
 .nav-bar {
@@ -1049,14 +1112,6 @@ body:has(.nav-bar) {
 
 .nav-bar__label {
   font: var(--md-sys-typescale-label-medium);
-}
-
-.nav-bar__item--disabled {
-  opacity: 0.38;
-}
-
-.nav-bar__item--disabled .nav-bar__indicator {
-  background: none;
 }
 
 /* Bottom sheet: an open <dialog> over a scrim. The scrim is a button that closes the

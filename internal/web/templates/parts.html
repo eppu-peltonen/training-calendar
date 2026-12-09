@@ -18,7 +18,7 @@
 <nav class="nav-bar" aria-label="Views">
 <a class="nav-bar__item" href="/"{{if eq .At "week"}} aria-current="page"{{end}}><span class="nav-bar__indicator">{{template "icon" "week"}}</span><span class="nav-bar__label">Week</span></a>
 <a class="nav-bar__item" href="/month/{{.ThisMonth}}"{{if eq .At "month"}} aria-current="page"{{end}}><span class="nav-bar__indicator">{{template "icon" "month"}}</span><span class="nav-bar__label">Month</span></a>
-<span class="nav-bar__item nav-bar__item--disabled" aria-disabled="true" title="The year view is not built yet"><span class="nav-bar__indicator">{{template "icon" "year"}}</span><span class="nav-bar__label">Year</span></span>
+<a class="nav-bar__item" href="/year/{{.ThisYear}}"{{if eq .At "year"}} aria-current="page"{{end}}><span class="nav-bar__indicator">{{template "icon" "year"}}</span><span class="nav-bar__label">Year</span></a>
 </nav>
 </body>
 </html>

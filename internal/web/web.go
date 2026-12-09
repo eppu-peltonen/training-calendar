@@ -55,6 +55,7 @@ func New(cfg Config) http.Handler {
 	private.HandleFunc("GET /week/{date}/sports", a.weekSports)
 	private.HandleFunc("GET /month/{month}", a.monthPage)
 	private.HandleFunc("GET /month/{month}/sports", a.monthSports)
+	private.HandleFunc("GET /year/{year}", a.yearPage)
 	private.HandleFunc("POST /sync", a.sync)
 	private.HandleFunc("GET /day/{date}", a.dayPage)
 	private.HandleFunc("GET /activity/{id}", a.sessionPage)

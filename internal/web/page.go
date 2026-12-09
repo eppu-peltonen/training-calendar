@@ -15,6 +15,7 @@ type destination string
 const (
 	toWeek  destination = "week"
 	toMonth destination = "month"
+	toYear  destination = "year"
 )
 
 // page is a whole top-level page: the sync status, the navigation bar, and the period it shows.
@@ -23,6 +24,7 @@ type page struct {
 	CSRF      string
 	At        destination
 	ThisMonth diary.Month
+	ThisYear  diary.Year
 	Period    any
 }
 
@@ -48,6 +50,7 @@ func (a *app) showPeriod(w http.ResponseWriter, r *http.Request, at destination,
 		CSRF:      tokenOf(r.Context()).CSRF(),
 		At:        at,
 		ThisMonth: diary.MonthOf(a.Clock.Today()),
+		ThisYear:  diary.YearOf(a.Clock.Today()),
 		Period:    period,
 	})
 }
