@@ -12,10 +12,18 @@ import (
 
 // selectPlan reads the columns scanPlan expects.
 const selectPlan = `
-SELECT id, date, sport, title, duration_seconds, distance_meters, notes
+SELECT id, date, sport, title, duration_seconds, distance_meters, notes, match_kind, matched_activity_id
 FROM planned_session`
 
-// AddPlans stores the plans as new ones, all or none; their IDs are ignored.
+// matchKinds are how the match_kind column writes each kind of match.
+var matchKinds = map[diary.MatchKind]string{
+	diary.MatchAuto:   "auto",
+	diary.MatchChosen: "chosen",
+	diary.MatchNone:   "none",
+}
+
+// AddPlans stores the plans as new ones, matched automatically, all or none; their IDs and
+// matches are ignored.
 func (s *Store) AddPlans(ctx context.Context, plans []diary.Plan) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -38,19 +46,32 @@ VALUES (?, ?, ?, ?, ?, ?)`)
 	return tx.Commit()
 }
 
-// UpdatePlan replaces what plan p.ID says, all but its date; ok is false when no such plan is
-// stored.
+// UpdatePlan replaces what plan p.ID says, all but its date and its match; ok is false when no
+// such plan is stored.
 func (s *Store) UpdatePlan(ctx context.Context, p diary.Plan) (ok bool, err error) {
 	return s.changePlan(ctx, `
 UPDATE planned_session SET sport = ?, title = ?, duration_seconds = ?, distance_meters = ?, notes = ?
 WHERE id = ?`, p.Sport, p.Title, int64(p.Duration.Seconds()), distanceArg(p.Distance), p.Notes, p.ID)
 }
 
-// MovePlan files plan id under another date. An activity matched to it was done on the old
-// date, so the match goes. ok is false when no such plan is stored.
+// MovePlan files plan id under another date. A match the user set was about the old date, so
+// the plan goes back to being matched automatically. ok is false when no such plan is stored.
 func (s *Store) MovePlan(ctx context.Context, id int64, to diary.Date) (ok bool, err error) {
+	return s.changePlan(ctx, `
+UPDATE planned_session SET date = ?, match_kind = 'auto', matched_activity_id = NULL
+WHERE id = ?`, to.String(), id)
+}
+
+// SetPlanMatch records the user's say over which activity completed plan id. A chosen
+// activity must be stored. ok is false when no such plan is stored.
+func (s *Store) SetPlanMatch(ctx context.Context, id int64, m diary.Match) (ok bool, err error) {
+	var activity any
+	if m.Kind == diary.MatchChosen {
+		activity = m.Activity
+	}
 	return s.changePlan(ctx,
-		"UPDATE planned_session SET date = ?, matched_activity_id = NULL WHERE id = ?", to.String(), id)
+		"UPDATE planned_session SET match_kind = ?, matched_activity_id = ? WHERE id = ?",
+		matchKinds[m.Kind], activity, id)
 }
 
 // DeletePlan removes plan id; ok is false when no such plan is stored.
@@ -103,17 +124,40 @@ func scanPlan(r row) (diary.Plan, error) {
 		date     string
 		duration int64
 		distance sql.NullFloat64
+		kind     string
+		activity sql.NullInt64
 	)
-	if err := r.Scan(&p.ID, &date, &p.Sport, &p.Title, &duration, &distance, &p.Notes); err != nil {
+	if err := r.Scan(&p.ID, &date, &p.Sport, &p.Title, &duration, &distance, &p.Notes, &kind, &activity); err != nil {
 		return p, err
 	}
 	var err error
 	if p.Date, err = diary.ParseDate(date); err != nil {
 		return p, fmt.Errorf("plan %d: %w", p.ID, err)
 	}
+	if p.Match, err = matchOf(kind, activity); err != nil {
+		return p, fmt.Errorf("plan %d: %w", p.ID, err)
+	}
 	p.Duration = time.Duration(duration) * time.Second
 	p.Distance = distance.Float64
 	return p, nil
+}
+
+// matchOf reads a plan's match columns. A chosen activity that is no longer stored leaves the
+// plan to the matching rule again.
+func matchOf(kind string, activity sql.NullInt64) (diary.Match, error) {
+	for k, name := range matchKinds {
+		switch {
+		case name != kind:
+			continue
+		case k != diary.MatchChosen:
+			return diary.Match{Kind: k}, nil
+		case activity.Valid:
+			return diary.Match{Kind: k, Activity: activity.Int64}, nil
+		default:
+			return diary.Match{}, nil
+		}
+	}
+	return diary.Match{}, fmt.Errorf("match kind %q is none of auto, chosen and none; run the build that wrote it", kind)
 }
 
 // distanceArg is the distance column's value: NULL when no distance is planned.

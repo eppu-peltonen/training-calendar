@@ -184,7 +184,9 @@ main {
 
 @media (min-width: 600px) {
   .totals {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: none;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
   }
 }
 
@@ -1239,6 +1241,28 @@ body:has(.nav-bar) {
   height: 8px;
   border: 2px solid var(--sport);
   border-radius: var(--md-sys-shape-corner-full);
+}
+
+/* A plan done is filled; a plan missed is greyed and struck through, and still counts as
+ * planned. */
+
+.plan-dot[data-plan-state="done"] {
+  background: var(--sport);
+}
+
+.month-plan[data-plan-state="done"] {
+  border-color: transparent;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+[data-plan-state="missed"] {
+  opacity: 0.5;
+}
+
+[data-plan-state="missed"] .plan__open,
+[data-plan-state="missed"] .month-session__time {
+  text-decoration: line-through;
 }
 
 .plan--lifted {

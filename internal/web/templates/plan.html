@@ -1,11 +1,15 @@
 {{- /* Planned sessions: drawn outlined next to the activities. An element with data-plan-move
-     can be dragged by plans.js onto one with data-drop-date, which posts the new date there. */}}
+     can be dragged by plans.js onto one with data-drop-date, which posts the new date there.
+     data-plan-state marks a plan done, or missed, which is greyed and struck through. */}}
+{{- define "plan-state-attr"}}{{if .Done}} data-plan-state="done"{{else if .Missed}} data-plan-state="missed"{{end}}{{end}}
+{{- define "plan-state"}}{{if .Done}}Done{{else if .Missed}}Missed{{else}}Planned{{end}}{{end}}
+{{- define "plan-tally"}}{{.Done}}/{{.Planned}}{{end}}
 {{- define "plan-item"}}
-<li class="list-item plan" data-plan-move="/plan/{{.ID}}/move" data-plan-date="{{.Date}}">
+<li class="list-item plan"{{template "plan-state-attr" .}} data-plan-move="/plan/{{.ID}}/move" data-plan-date="{{.Date}}">
 <span class="list-item__leading">{{.Date.Format "Mon 2"}}</span>
 <div class="list-item__content">
 <button type="button" class="list-item__headline list-item__link plan__open" hx-get="/plan/{{.ID}}" hx-target="#dialog">{{.Title}}</button>
-<div class="list-item__supporting">{{.Sport}} · {{hm .Duration}}{{if .Distance}} · {{km .Distance}} km{{end}}</div>
+<div class="list-item__supporting">{{if or .Done .Missed}}<span class="chip">{{template "plan-state" .}}</span> {{end}}{{.Sport}} · {{hm .Duration}}{{if .Distance}} · {{km .Distance}} km{{end}}{{with .Activity}} · <a class="list-item__link" href="/activity/{{.ID}}">{{.Name}}</a>{{end}}</div>
 </div>
 <div class="list-item__trailing">{{template "sport-icon" .Sport}}</div>
 </li>
@@ -19,7 +23,7 @@
 <p class="empty">No plans.</p>
 {{- end}}
 {{- end}}
-{{- define "plan-chip"}}<button type="button" class="month-session month-plan plan" hx-get="/plan/{{.ID}}" hx-target="#dialog" data-plan-move="/plan/{{.ID}}/move" data-plan-date="{{.Date}}" title="Planned: {{.Title}}">{{template "sport-icon" .Sport}}<span class="month-session__time">{{hm .Duration}}</span></button>{{end}}
+{{- define "plan-chip"}}<button type="button" class="month-session month-plan plan"{{template "plan-state-attr" .}} hx-get="/plan/{{.ID}}" hx-target="#dialog" data-plan-move="/plan/{{.ID}}/move" data-plan-date="{{.Date}}" title="{{template "plan-state" .}}: {{.Title}}">{{template "sport-icon" .Sport}}<span class="month-session__time">{{hm .Duration}}</span></button>{{end}}
 {{- define "plan-dialog"}}
 <dialog class="dialog" aria-labelledby="dialog-title">
 <h2 class="dialog__headline" id="dialog-title">{{if .ID}}Planned session{{else}}Plan a session{{end}}</h2>
@@ -49,6 +53,14 @@
 <button type="submit" class="button button--filled">{{if .ID}}Save{{else}}Add{{end}}</button>
 </div>
 </form>
+{{- if .Matches}}
+<form class="dialog__move" hx-post="/plan/{{.ID}}/match" hx-target="#dialog">
+<label class="text-field"><span class="text-field__label">Done as</span><select class="text-field__input" name="match">
+{{- range .Matches}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end -}}
+</select></label>
+<button type="submit" class="button button--tonal">Set</button>
+</form>
+{{- end}}
 {{- if .ID}}
 <form class="dialog__move" hx-post="/plan/{{.ID}}/move" hx-target="#dialog">
 <label class="text-field"><span class="text-field__label">Move to date</span><input class="text-field__input" type="date" name="date" value="{{.Fields.Date}}" required></label>

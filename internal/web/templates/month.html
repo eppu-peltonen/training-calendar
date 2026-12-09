@@ -32,7 +32,7 @@
 <li>{{template "plan-chip" .}}</li>
 {{- end}}
 </ul>
-<span class="month-day__dots" aria-hidden="true">{{range .Sessions}}<span class="sport-dot sport-{{(sport .Sport).Colour}}"></span>{{end}}{{range .Plans}}<span class="plan-dot sport-{{(sport .Sport).Colour}}"></span>{{end}}</span>
+<span class="month-day__dots" aria-hidden="true">{{range .Sessions}}<span class="sport-dot sport-{{(sport .Sport).Colour}}"></span>{{end}}{{range .Plans}}<span class="plan-dot sport-{{(sport .Sport).Colour}}"{{template "plan-state-attr" .}}></span>{{end}}</span>
 {{- end}}
 </div>
 {{- end}}
@@ -41,6 +41,7 @@
 <div><dt>Distance</dt><dd id="week-{{.Week.Monday}}-distance">{{km .Totals.Distance}} km</dd></div>
 <div><dt>Sessions</dt><dd id="week-{{.Week.Monday}}-sessions">{{.Totals.Sessions}}</dd></div>
 <div><dt>Calories</dt><dd id="week-{{.Week.Monday}}-calories">{{kcal .Totals.Calories}} kcal</dd></div>
+<div><dt>Plans done</dt><dd id="week-{{.Week.Monday}}-plans">{{template "plan-tally" .Plans}}</dd></div>
 </dl>
 </section>
 {{- end}}

@@ -28,6 +28,13 @@ type page struct {
 	Period    any
 }
 
+// periodTotals are a period's totals for its totals card, with its plans done against planned
+// when the view shows plans.
+type periodTotals struct {
+	diary.Totals
+	Plans *diary.PlanTally // nil when the view shows no plans
+}
+
 // syncedEvent is the htmx event a sync answer fires; the period on the page listens for it and
 // loads itself again, so new workouts show.
 const syncedEvent = "synced"

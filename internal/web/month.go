@@ -8,7 +8,7 @@ import (
 
 type monthView struct {
 	Month    diary.Month
-	Totals   diary.Totals // of the month's own days
+	Totals   periodTotals // of the month's own days
 	Weeks    []monthWeek
 	PlanDate diary.Date // the date a new plan starts on
 }
@@ -19,6 +19,7 @@ type monthWeek struct {
 	Week   diary.Week
 	Days   [7]monthDay
 	Totals diary.Totals
+	Plans  diary.PlanTally
 }
 
 type monthDay struct {
@@ -26,7 +27,7 @@ type monthDay struct {
 	InMonth  bool
 	Today    bool
 	Sessions []sessionRow
-	Plans    []diary.Plan
+	Plans    []diary.PlanStatus
 }
 
 func (a *app) monthPage(w http.ResponseWriter, r *http.Request) {
@@ -53,15 +54,21 @@ func (a *app) monthPage(w http.ResponseWriter, r *http.Request) {
 // monthViewOf lays out the month grid from the activities up to the end of its last week, as
 // far back as their effort marks need, and the plans of its weeks.
 func monthViewOf(m diary.Month, today diary.Date, history []diary.Activity, plans []diary.Plan) monthView {
+	statuses := diary.MatchPlans(plans, history, today)
+	tally := diary.TallyBetween(statuses, m.First(), m.Last())
 	view := monthView{
 		Month:    m,
-		Totals:   diary.Sum(diary.Between(history, m.First(), m.Last())),
+		Totals:   periodTotals{Totals: diary.Sum(diary.Between(history, m.First(), m.Last())), Plans: &tally},
 		PlanDate: planDate(m.First(), m.Last(), today),
 	}
 	for _, week := range m.Weeks() {
-		row := monthWeek{Week: week, Totals: diary.Sum(diary.Between(history, week.Monday, week.Sunday()))}
+		row := monthWeek{
+			Week:   week,
+			Totals: diary.Sum(diary.Between(history, week.Monday, week.Sunday())),
+			Plans:  diary.TallyBetween(statuses, week.Monday, week.Sunday()),
+		}
 		for i, d := range week.Days() {
-			cell := monthDay{Date: d, InMonth: m.Contains(d), Today: d == today, Plans: diary.PlansOn(plans, d)}
+			cell := monthDay{Date: d, InMonth: m.Contains(d), Today: d == today, Plans: diary.StatusesBetween(statuses, d, d)}
 			for _, act := range diary.Between(history, d, d) {
 				cell.Sessions = append(cell.Sessions, sessionRow{Activity: act, Effort: diary.EffortOf(act, history)})
 			}
