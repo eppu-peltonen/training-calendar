@@ -21,8 +21,11 @@
 <link rel="stylesheet" href="/static/app.css">
 <script src="/static/install.js" defer></script>
 {{- end}}
+{{- /* Opens the body of a page with a session, telling htmx to send the page's CSRF token on
+     every request, under the header the login check reads. */}}
+{{- define "body-open"}}<body hx-headers='{"{{csrfHeader}}": "{{.}}"}'>{{end}}
 {{- define "page-top"}}
-<body hx-headers='{"X-CSRF-Token": "{{.CSRF}}"}'>
+{{template "body-open" .CSRF}}
 {{template "sync-status" .Health}}
 <div hx-post="/sync" hx-trigger="load" hx-target="#sync-status" hx-swap="outerHTML"></div>
 {{- end}}

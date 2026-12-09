@@ -1,5 +1,5 @@
 {{template "head" (t "title.of" (t "settings.title"))}}
-<body hx-headers='{"X-CSRF-Token": "{{.CSRF}}"}'>
+{{template "body-open" .CSRF}}
 <header class="top-app-bar">
 <h1>{{t "settings.title"}}</h1>
 </header>

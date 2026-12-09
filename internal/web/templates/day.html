@@ -1,5 +1,5 @@
 {{template "head" (t "title.of" (dayMonthYear .Date))}}
-<body hx-headers='{"X-CSRF-Token": "{{.CSRF}}"}'>
+{{template "body-open" .CSRF}}
 <header class="top-app-bar">
 <a class="button button--text top-app-bar__back" href="/">{{t "back.this-week"}}</a>
 <h1>{{fullDate .Date}}</h1>
