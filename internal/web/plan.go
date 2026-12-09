@@ -12,7 +12,8 @@ type planDialog struct {
 	ID       int64 // 0 for a new plan
 	Fields   planFields
 	Problems []string
-	Sports   []string // the sports Garmin has reported, offered as choices
+	Sports   []string      // the sports Garmin has reported, offered as choices
+	Matches  []matchChoice // which session completed a stored plan; none while its form has problems
 }
 
 // newPlanDialog opens the dialog for a new plan on the date the query names, or today.
@@ -52,7 +53,12 @@ func (a *app) editPlanDialog(w http.ResponseWriter, r *http.Request) {
 		noSuchPlan(w)
 		return
 	}
-	a.showPlanDialog(w, r, planDialog{ID: p.ID, Fields: fieldsOfPlan(p)})
+	sessions, err := a.Store.ActivitiesBetween(r.Context(), p.Date, p.Date)
+	if err != nil {
+		failed(w, "read the sessions of "+p.Date.String(), err)
+		return
+	}
+	a.showPlanDialog(w, r, planDialog{ID: p.ID, Fields: fieldsOfPlan(p), Matches: matchChoices(p.Match, sessions)})
 }
 
 func (a *app) savePlan(w http.ResponseWriter, r *http.Request) {

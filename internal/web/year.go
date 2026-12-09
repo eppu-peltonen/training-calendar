@@ -9,7 +9,7 @@ import (
 
 type yearView struct {
 	Year   diary.Year
-	Totals diary.Totals
+	Totals periodTotals
 	Months [12]yearMonth
 }
 
@@ -38,7 +38,7 @@ func (a *app) yearPage(w http.ResponseWriter, r *http.Request) {
 
 // yearViewOf sums the year's activities by month, leaving out the excluded ones.
 func yearViewOf(y diary.Year, today diary.Date, list []diary.Activity) yearView {
-	view := yearView{Year: y, Totals: diary.Sum(list)}
+	view := yearView{Year: y, Totals: periodTotals{Totals: diary.Sum(list)}}
 	var longest float64
 	for i, m := range y.Months() {
 		totals := diary.Sum(diary.Between(list, m.First(), m.Last()))

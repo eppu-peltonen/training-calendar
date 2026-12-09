@@ -33,6 +33,9 @@
 <div><dt>Duration</dt><dd id="total-duration">{{hm .Duration}}</dd></div>
 <div><dt>Distance</dt><dd id="total-distance">{{km .Distance}} km</dd></div>
 <div><dt>Calories</dt><dd id="total-calories">{{kcal .Calories}} kcal</dd></div>
+{{- with .Plans}}
+<div><dt>Plans done</dt><dd id="total-plans">{{template "plan-tally" .}}</dd></div>
+{{- end}}
 </dl>
 </section>
 {{- end}}

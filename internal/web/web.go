@@ -66,6 +66,7 @@ func New(cfg Config) http.Handler {
 	private.HandleFunc("GET /plan/{id}", a.editPlanDialog)
 	private.HandleFunc("POST /plan/{id}", a.savePlan)
 	private.HandleFunc("POST /plan/{id}/move", a.movePlan)
+	private.HandleFunc("POST /plan/{id}/match", a.setPlanMatch)
 	private.HandleFunc("POST /plan/{id}/delete", a.deletePlan)
 	private.HandleFunc("GET /week/{date}/copy", a.copyWeekDialog)
 	private.HandleFunc("POST /week/{date}/copy", a.copyWeek)

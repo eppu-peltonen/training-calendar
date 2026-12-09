@@ -17,7 +17,7 @@ type sessionRow struct {
 type dayView struct {
 	Date     diary.Date
 	Sessions []sessionRow
-	Plans    []diary.Plan
+	Plans    []diary.PlanStatus
 	Day      diary.Day // its figures are nil when Garmin has none for the date
 	CSRF     string
 }
@@ -49,14 +49,14 @@ func (a *app) day(ctx context.Context, date diary.Date) (dayView, error) {
 	if err != nil {
 		return dayView{}, fmt.Errorf("read the plans of %s: %w", date, err)
 	}
-	view := dayView{Date: date, Day: diary.Day{Date: date}, Plans: plans}
+	view := dayView{Date: date, Day: diary.Day{Date: date}}
 	if len(days) == 1 {
 		view.Day = days[0]
 	}
-	for _, act := range history {
-		if act.LocalDate() == date {
-			view.Sessions = append(view.Sessions, sessionRow{Activity: act, Effort: diary.EffortOf(act, history)})
-		}
+	done := diary.Between(history, date, date)
+	for _, act := range done {
+		view.Sessions = append(view.Sessions, sessionRow{Activity: act, Effort: diary.EffortOf(act, history)})
 	}
+	view.Plans = diary.MatchPlans(plans, done, a.Clock.Today())
 	return view, nil
 }
