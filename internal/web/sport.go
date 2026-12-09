@@ -2,7 +2,6 @@ package web
 
 import (
 	"hash/fnv"
-	"strings"
 
 	"training-calendar/internal/diary"
 )
@@ -23,19 +22,13 @@ const (
 	iconOther    icon = "other"
 )
 
-// iconWords pair parts of Garmin's sport keys with the icon those sports get; the first that
-// the key contains wins, and a sport with none gets iconOther.
-var iconWords = []struct {
-	word string
-	icon icon
-}{
-	{"skiing", iconSki},
-	{"running", iconRun},
-	{"walking", iconWalk},
-	{"hiking", iconWalk},
-	{"cycling", iconBike},
-	{"biking", iconBike},
-	{"strength", iconStrength},
+// kindIcons are the icons each kind of sport is drawn with; a kind not here gets iconOther.
+var kindIcons = map[diary.SportKind]icon{
+	diary.SportRun:      iconRun,
+	diary.SportWalk:     iconWalk,
+	diary.SportBike:     iconBike,
+	diary.SportSki:      iconSki,
+	diary.SportStrength: iconStrength,
 }
 
 // sportStyle is how a sport is drawn.
@@ -50,11 +43,8 @@ func styleOf(sport string) sportStyle {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(sport)) // a hash.Hash never fails to write
 	s := sportStyle{Colour: int(h.Sum32() % sportColours), Icon: iconOther}
-	for _, w := range iconWords {
-		if strings.Contains(sport, w.word) {
-			s.Icon = w.icon
-			break
-		}
+	if i, ok := kindIcons[diary.KindOf(sport)]; ok {
+		s.Icon = i
 	}
 	return s
 }
