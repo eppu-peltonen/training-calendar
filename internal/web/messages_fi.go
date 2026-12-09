@@ -152,6 +152,7 @@ var finnish = map[string]string{
 	"login.submit":         "Kirjaudu sisään",
 	"login.problem-locked": "Liian monta väärää salasanaa. Odota %d minuuttia ja yritä sitten uudelleen.",
 	"login.problem-wrong":  "Väärä salasana. Yritä uudelleen.",
+	"login.logout":         "Kirjaudu ulos",
 
 	"settings.title":        "Asetukset",
 	"settings.lang":         "Kieli",
@@ -166,6 +167,7 @@ var finnish = map[string]string{
 	"error.data":         "Tietoja ei voitu lukea tai tallentaa. Katso palvelimen loki.",
 	"error.session":      "Kirjautumista ei voitu tarkistaa. Katso palvelimen loki.",
 	"error.login":        "Kirjautuminen ei onnistunut. Katso palvelimen loki.",
+	"error.logout":       "Uloskirjautuminen ei onnistunut. Katso palvelimen loki ja yritä uudelleen.",
 	"error.log-in-first": "Kirjaudu ensin sisään.",
 	"error.csrf":         "Pyynnöstä puuttuu sivun CSRF-tunniste. Lataa sivu uudelleen ja yritä uudestaan.",
 	"error.no-day":       "Päivää ei ole. Kirjoita päivä muodossa VVVV-KK-PP, esimerkiksi %s.",

@@ -63,6 +63,8 @@ Go through these on the iPhone, and the mouse ones on a desktop browser.
 - [ ] Logging in once inside the installed app is enough: after closing it, swiping it away
       and reopening it from the icon the next day, it opens to this week without the login
       page.
+- [ ] Log out in Settings opens the login page inside the installed app, and reopening the app
+      from the icon asks for the password again.
 - [ ] With the iPhone in airplane mode, the installed app shows Safari's offline page or the
       server's error, never an old copy of a week, so no stale data shows as current.
 
