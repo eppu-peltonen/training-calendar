@@ -3,7 +3,7 @@
 {{template "week-period" .Period}}
 {{template "page-bottom" .}}
 {{- define "week-period"}}
-<div id="period" class="period" hx-get="/week/{{.Week.Monday}}" hx-trigger="{{synced}} from:body" hx-swap="outerHTML">
+<div id="period" class="period period--week" hx-get="/week/{{.Week.Monday}}" hx-trigger="{{synced}} from:body" hx-swap="outerHTML">
 <header class="top-app-bar period-bar">
 <a class="icon-button" href="/week/{{.Week.Prev.Monday}}" hx-get="/week/{{.Week.Prev.Monday}}"{{template "period-link"}} aria-label="{{t "week.prev"}}">{{template "icon" "prev"}}</a>
 <h1>{{week .Week}}</h1>
@@ -21,8 +21,12 @@
 </ol>
 {{template "totals-card" .Totals}}
 <div class="period-actions"><button type="button" class="button button--tonal" hx-get="/week/{{.Week.Monday}}/sports" hx-target="#sheet" hx-swap="innerHTML">{{t "sports.open"}}</button></div>
+<div class="week-columns">
+<div class="week-column">
 <h2 class="section-title">{{t "zones.title"}}</h2>
 {{template "zone-bars" .Zones}}
+</div>
+<div class="week-column">
 <h2 class="section-title">{{t "sessions.title"}}</h2>
 {{- if .Activities}}
 <ul class="list">
@@ -45,6 +49,8 @@
 <div class="period-actions">
 <button type="button" class="button button--text" hx-get="/week/{{.Week.Monday}}/copy" hx-target="#dialog">{{t "copy.open-dialog"}}</button>
 <button type="button" class="button button--tonal" hx-get="/plan/new?date={{.PlanDate}}" hx-target="#dialog">{{t "plan.add"}}</button>
+</div>
+</div>
 </div>
 <div hidden hx-get="/week/{{.Week.Monday}}" hx-trigger="{{planned}} from:body" hx-target="#period" hx-swap="outerHTML"></div>
 </main>
