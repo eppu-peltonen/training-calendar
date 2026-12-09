@@ -13,25 +13,27 @@ const (
 	matchNoneValue = "none"
 )
 
-// matchChoice is one of the answers the plan dialog offers to which session completed it.
+// matchChoice is one of the answers the plan dialog offers to which session completed it: a
+// session, shown by its start, name and duration, or a rule with a label.
 type matchChoice struct {
 	Value    string // what the form posts
-	Label    string
+	Session  *diary.Activity
+	Label    message // for a choice that is no session
 	Selected bool
 }
 
 // matchChoices offers the rule, each of the sessions of the plan's day and no session, with
 // the plan's own match selected.
 func matchChoices(m diary.Match, sessions []diary.Activity) []matchChoice {
-	choices := []matchChoice{{Value: matchAutoValue, Label: "Match automatically", Selected: m.Kind == diary.MatchAuto}}
-	for _, a := range sessions {
+	choices := []matchChoice{{Value: matchAutoValue, Label: msg("match.auto"), Selected: m.Kind == diary.MatchAuto}}
+	for i, a := range sessions {
 		choices = append(choices, matchChoice{
 			Value:    strconv.FormatInt(a.ID, 10),
-			Label:    a.Start.Format("15:04") + " " + a.Name + " · " + hoursMinutes(a.Duration),
+			Session:  &sessions[i],
 			Selected: m.Kind == diary.MatchChosen && m.Activity == a.ID,
 		})
 	}
-	return append(choices, matchChoice{Value: matchNoneValue, Label: "Not done", Selected: m.Kind == diary.MatchNone})
+	return append(choices, matchChoice{Value: matchNoneValue, Label: msg("match.none"), Selected: m.Kind == diary.MatchNone})
 }
 
 // matchOfChoice reads the match the form posted; ok is false when it is none of the choices
@@ -65,22 +67,22 @@ func (a *app) setPlanMatch(w http.ResponseWriter, r *http.Request) {
 	value := r.PostFormValue("match")
 	p, found, err := a.Store.Plan(r.Context(), id)
 	if err != nil {
-		failed(w, "read the plan", err)
+		failed(w, r, "read the plan", err)
 		return
 	}
 	if !found {
-		noSuchPlan(w)
+		noSuchPlan(w, r)
 		return
 	}
 	sessions, err := a.Store.ActivitiesBetween(r.Context(), p.Date, p.Date)
 	if err != nil {
-		failed(w, "read the sessions of "+p.Date.String(), err)
+		failed(w, r, "read the sessions of "+p.Date.String(), err)
 		return
 	}
 	m, ok := matchOfChoice(value, sessions)
 	if !ok {
-		http.Error(w, "Pick one of the sessions of the plan's day, automatic or not done. Reload the page to see the sessions as they are now.", http.StatusBadRequest)
+		refuse(w, r, http.StatusBadRequest, msg("match.problem"))
 		return
 	}
-	answerPlanChange(w, "match the plan")(a.Store.SetPlanMatch(r.Context(), id, m))
+	answerPlanChange(w, r, "match the plan")(a.Store.SetPlanMatch(r.Context(), id, m))
 }

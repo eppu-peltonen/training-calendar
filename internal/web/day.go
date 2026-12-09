@@ -29,11 +29,11 @@ func (a *app) dayPage(w http.ResponseWriter, r *http.Request) {
 	}
 	view, err := a.day(r.Context(), date)
 	if err != nil {
-		failed(w, "read the day", err)
+		failed(w, r, "read the day", err)
 		return
 	}
 	view.CSRF = tokenOf(r.Context()).CSRF()
-	render(w, http.StatusOK, "day.html", view)
+	render(w, r, http.StatusOK, "day.html", view)
 }
 
 func (a *app) day(ctx context.Context, date diary.Date) (dayView, error) {

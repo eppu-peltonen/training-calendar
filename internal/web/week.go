@@ -36,12 +36,12 @@ func (a *app) weekPage(w http.ResponseWriter, r *http.Request) {
 func (a *app) showWeek(w http.ResponseWriter, r *http.Request, week diary.Week) {
 	list, err := a.Store.ActivitiesBetween(r.Context(), week.Monday, week.Sunday())
 	if err != nil {
-		failed(w, "read the week of "+week.Monday.String(), err)
+		failed(w, r, "read the week of "+week.Monday.String(), err)
 		return
 	}
 	plans, err := a.Store.PlansBetween(r.Context(), week.Monday, week.Sunday())
 	if err != nil {
-		failed(w, "read the plans of the week of "+week.Monday.String(), err)
+		failed(w, r, "read the plans of the week of "+week.Monday.String(), err)
 		return
 	}
 	a.showPeriod(w, r, toWeek, weekViewOf(week, a.Clock.Today(), list, plans))
@@ -70,8 +70,10 @@ func (a *app) weekSports(w http.ResponseWriter, r *http.Request) {
 	week := diary.WeekOf(d)
 	list, err := a.Store.ActivitiesBetween(r.Context(), week.Monday, week.Sunday())
 	if err != nil {
-		failed(w, "read the week of "+week.Monday.String(), err)
+		failed(w, r, "read the week of "+week.Monday.String(), err)
 		return
 	}
-	render(w, http.StatusOK, "sports-sheet", sportsViewOf(weekName(week), list))
+	view := sportsViewOf(list)
+	view.Week = &week
+	render(w, r, http.StatusOK, "sports-sheet", view)
 }

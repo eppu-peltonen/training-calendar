@@ -1,0 +1,21 @@
+{{template "head" (t "title.of" (t "settings.title"))}}
+<body hx-headers='{"X-CSRF-Token": "{{.CSRF}}"}'>
+<header class="top-app-bar">
+<h1>{{t "settings.title"}}</h1>
+</header>
+<main>
+{{- /* A change saves at once and reloads the page in the new language and theme. */}}
+<form class="settings" id="settings" hx-post="/settings" hx-trigger="change" hx-swap="none">
+{{- range $s := .Settings}}
+<fieldset class="settings__group" id="setting-{{.Name}}">
+<legend class="section-title">{{say .Label}}</legend>
+<ul class="list">
+{{- range .Choices}}
+<li class="list-item"><label class="radio-row"><input class="radio" type="radio" name="{{$s.Name}}" value="{{.Value}}"{{if .Selected}} checked{{end}}><span>{{say .Label}}</span></label></li>
+{{- end}}
+</ul>
+</fieldset>
+{{- end}}
+</form>
+</main>
+{{template "page-bottom" .}}

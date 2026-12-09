@@ -1,25 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{lang}}"{{with theme}} data-theme="{{.}}"{{end}}>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Log in · Training calendar</title>
-<link rel="stylesheet" href="/static/app.css">
+{{- template "head-meta" (t "title.of" (t "login.title"))}}
 </head>
 <body>
 <header class="top-app-bar">
-<h1>Training calendar</h1>
+<h1>{{t "app.name"}}</h1>
 </header>
 <main>
 <form class="card login" method="post" action="/login">
-{{- if .Problem}}
-<p class="login__problem" id="login-problem" role="alert">{{.Problem}}</p>
+{{- if .Problem.Key}}
+<p class="login__problem" id="login-problem" role="alert">{{say .Problem}}</p>
 {{- end}}
 <label class="text-field">
-<span class="text-field__label">Password</span>
+<span class="text-field__label">{{t "login.password"}}</span>
 <input class="text-field__input" type="password" name="password" autocomplete="current-password" required autofocus>
 </label>
-<button type="submit" class="button button--filled">Log in</button>
+<button type="submit" class="button button--filled">{{t "login.submit"}}</button>
 </form>
 </main>
 </body>

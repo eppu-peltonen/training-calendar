@@ -1,16 +1,16 @@
-{{template "head" (printf "%s · Training calendar" (.Date.Format "2 Jan 2006"))}}
+{{template "head" (t "title.of" (dayMonthYear .Date))}}
 <body hx-headers='{"X-CSRF-Token": "{{.CSRF}}"}'>
 <header class="top-app-bar">
-<a class="button button--text top-app-bar__back" href="/">This week</a>
-<h1>{{.Date.Format "Monday 2 January 2006"}}</h1>
+<a class="button button--text top-app-bar__back" href="/">{{t "back.this-week"}}</a>
+<h1>{{fullDate .Date}}</h1>
 </header>
 <main>
-<h2 class="section-title">Sessions</h2>
+<h2 class="section-title">{{t "sessions.title"}}</h2>
 {{- if .Sessions}}
 <ul class="list">
 {{- range .Sessions}}
 <li class="list-item">
-<div class="list-item__leading">{{.Start.Format "15:04"}}</div>
+<div class="list-item__leading">{{clock .Start}}</div>
 <div class="list-item__content">
 <a class="list-item__headline list-item__link" href="/activity/{{.ID}}">{{.Name}}</a>
 <div class="list-item__supporting">{{if .Excluded}}{{template "excluded-chip"}} {{end}}{{.Sport}} · {{hm .Duration}}{{if .Distance}} · {{km .Distance}} km{{end}}</div>
@@ -20,19 +20,19 @@
 {{- end}}
 </ul>
 {{- else}}
-<p class="empty">No sessions on this day.</p>
+<p class="empty">{{t "day.no-sessions"}}</p>
 {{- end}}
-<section id="day-plans" aria-label="Planned" hx-get="/day/{{.Date}}" hx-trigger="{{planned}} from:body" hx-select="#day-plans" hx-swap="outerHTML">
-<h2 class="section-title">Planned</h2>
+<section id="day-plans" aria-label="{{t "plans.title"}}" hx-get="/day/{{.Date}}" hx-trigger="{{planned}} from:body" hx-select="#day-plans" hx-swap="outerHTML">
+<h2 class="section-title">{{t "plans.title"}}</h2>
 {{template "plan-list" .Plans}}
 </section>
-<div class="period-actions"><button type="button" class="button button--tonal" hx-get="/plan/new?date={{.Date}}" hx-target="#dialog">Plan a session</button></div>
-<h2 class="section-title">Night and rest</h2>
-<section class="card" aria-label="Sleep, HRV and resting heart rate">
+<div class="period-actions"><button type="button" class="button button--tonal" hx-get="/plan/new?date={{.Date}}" hx-target="#dialog">{{t "plan.add"}}</button></div>
+<h2 class="section-title">{{t "day.night"}}</h2>
+<section class="card" aria-label="{{t "day.night-label"}}">
 <dl class="totals">
-<div><dt>Sleep</dt><dd id="day-sleep">{{with .Day.Sleep}}{{hm .}}{{else}}{{template "missing"}}{{end}}</dd></div>
-<div><dt>HRV</dt><dd id="day-hrv">{{with .Day.HRV}}{{whole .}} ms{{else}}{{template "missing"}}{{end}}</dd></div>
-<div><dt>Resting heart rate</dt><dd id="day-resting-hr">{{with .Day.RestingHR}}{{whole .}} bpm{{else}}{{template "missing"}}{{end}}</dd></div>
+<div><dt>{{t "day.sleep"}}</dt><dd id="day-sleep">{{with .Day.Sleep}}{{hm .}}{{else}}{{template "missing"}}{{end}}</dd></div>
+<div><dt>{{t "day.hrv"}}</dt><dd id="day-hrv">{{with .Day.HRV}}{{whole .}} ms{{else}}{{template "missing"}}{{end}}</dd></div>
+<div><dt>{{t "day.resting-hr"}}</dt><dd id="day-resting-hr">{{with .Day.RestingHR}}{{whole .}} bpm{{else}}{{template "missing"}}{{end}}</dd></div>
 </dl>
 </section>
 </main>

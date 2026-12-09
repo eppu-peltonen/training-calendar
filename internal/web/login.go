@@ -2,7 +2,6 @@ package web
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -32,7 +31,7 @@ func (a *app) requireLogin(next http.Handler) http.Handler {
 		token, ok, err := a.session(r)
 		if err != nil {
 			slog.Error("check the session", "err", err)
-			http.Error(w, "Could not check the login. Check the server log.", http.StatusInternalServerError)
+			refuse(w, r, http.StatusInternalServerError, msg("error.session"))
 			return
 		}
 		if !ok {
@@ -40,7 +39,7 @@ func (a *app) requireLogin(next http.Handler) http.Handler {
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && !token.CSRFMatches(r.Header.Get(csrfHeader)) {
-			http.Error(w, "The request lacks the page's CSRF token. Reload the page and try again.", http.StatusForbidden)
+			refuse(w, r, http.StatusForbidden, msg("error.csrf"))
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), tokenKey{}, token)))
@@ -62,24 +61,24 @@ func (a *app) session(r *http.Request) (auth.Token, bool, error) {
 func askToLogIn(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("HX-Request") == "true" {
 		w.Header().Set("HX-Redirect", "/login")
-		http.Error(w, "Log in first.", http.StatusUnauthorized)
+		refuse(w, r, http.StatusUnauthorized, msg("error.log-in-first"))
 		return
 	}
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 
 type loginView struct {
-	Problem string
+	Problem message // its Key is "" when there is none
 }
 
-func (a *app) loginPage(w http.ResponseWriter, _ *http.Request) {
-	render(w, http.StatusOK, "login.html", loginView{})
+func (a *app) loginPage(w http.ResponseWriter, r *http.Request) {
+	render(w, r, http.StatusOK, "login.html", loginView{})
 }
 
 func (a *app) login(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
-	if status, problem := a.checkPassword(clientOf(r), r.PostFormValue("password")); problem != "" {
-		render(w, status, "login.html", loginView{Problem: problem})
+	if status, problem := a.checkPassword(clientOf(r), r.PostFormValue("password")); problem.Key != "" {
+		render(w, r, status, "login.html", loginView{Problem: problem})
 		return
 	}
 	token, err := auth.NewToken()
@@ -88,7 +87,7 @@ func (a *app) login(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		slog.Error("start a session", "err", err)
-		http.Error(w, "Could not log in. Check the server log.", http.StatusInternalServerError)
+		refuse(w, r, http.StatusInternalServerError, msg("error.login"))
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
@@ -103,21 +102,20 @@ func (a *app) login(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-// checkPassword decides a login attempt from client; problem is "" when it may log in.
-func (a *app) checkPassword(client, password string) (status int, problem string) {
+// checkPassword decides a login attempt from client; problem's Key is "" when it may log in.
+func (a *app) checkPassword(client, password string) (status int, problem message) {
 	a.checking.Lock()
 	defer a.checking.Unlock()
 	now := a.Clock.Now()
 	if !a.limiter.Allowed(client, now) {
-		return http.StatusTooManyRequests, fmt.Sprintf("Too many wrong passwords. Wait %d minutes, then try again.",
-			int(auth.LockoutWindow.Minutes()))
+		return http.StatusTooManyRequests, msg("login.problem-locked", int(auth.LockoutWindow.Minutes()))
 	}
 	if !a.Password.Matches(password) {
 		a.limiter.Failed(client, now)
-		return http.StatusUnauthorized, "Wrong password. Try again."
+		return http.StatusUnauthorized, msg("login.problem-wrong")
 	}
 	a.limiter.Succeeded(client)
-	return http.StatusOK, ""
+	return http.StatusOK, message{}
 }
 
 // clientOf is the address the request came from. The app serves the internet directly, with no

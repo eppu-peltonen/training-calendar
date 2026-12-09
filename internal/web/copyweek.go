@@ -10,8 +10,8 @@ import (
 // copied, once it has.
 type copyDialog struct {
 	From    diary.Week
-	To      string // a day of the week to copy to, as the user wrote it
-	Problem string
+	To      string  // a day of the week to copy to, as the user wrote it
+	Problem message // its Key is "" when there is none
 	Copied  int
 	ToWeek  diary.Week
 }
@@ -19,7 +19,7 @@ type copyDialog struct {
 func (a *app) copyWeekDialog(w http.ResponseWriter, r *http.Request) {
 	if d, ok := pathDate(w, r, "/week/2026-12-07/copy"); ok {
 		from := diary.WeekOf(d)
-		render(w, http.StatusOK, "copy-dialog", copyDialog{From: from, To: from.Next().Monday.String()})
+		render(w, r, http.StatusOK, "copy-dialog", copyDialog{From: from, To: from.Next().Monday.String()})
 	}
 }
 
@@ -33,31 +33,31 @@ func (a *app) copyWeek(w http.ResponseWriter, r *http.Request) {
 	to, err := diary.ParseDate(view.To)
 	switch {
 	case err != nil:
-		view.Problem = "Pick a day in the week to copy the plans to."
+		view.Problem = msg("copy.problem-no-date")
 	case diary.WeekOf(to) == view.From:
-		view.Problem = "Pick a day in another week; the plans are in this one already."
+		view.Problem = msg("copy.problem-same-week")
 	}
-	if view.Problem != "" {
-		render(w, http.StatusOK, "copy-dialog", view)
+	if view.Problem.Key != "" {
+		render(w, r, http.StatusOK, "copy-dialog", view)
 		return
 	}
 	view.ToWeek = diary.WeekOf(to)
 	plans, err := a.Store.PlansBetween(r.Context(), view.From.Monday, view.From.Sunday())
 	if err != nil {
-		failed(w, "read the plans of "+weekName(view.From), err)
+		failed(w, r, "read the plans of the week of "+view.From.Monday.String(), err)
 		return
 	}
 	if len(plans) == 0 {
-		view.Problem = "This week has no plans to copy. Add plans to it first."
-		render(w, http.StatusOK, "copy-dialog", view)
+		view.Problem = msg("copy.problem-no-plans")
+		render(w, r, http.StatusOK, "copy-dialog", view)
 		return
 	}
 	copies := diary.CopyWeek(plans, view.From, view.ToWeek)
 	if err := a.Store.AddPlans(r.Context(), copies); err != nil {
-		failed(w, "copy the plans to "+weekName(view.ToWeek), err)
+		failed(w, r, "copy the plans to the week of "+view.ToWeek.Monday.String(), err)
 		return
 	}
 	view.Copied = len(copies)
 	w.Header().Set("HX-Trigger", plannedEvent)
-	render(w, http.StatusOK, "copy-dialog", view)
+	render(w, r, http.StatusOK, "copy-dialog", view)
 }

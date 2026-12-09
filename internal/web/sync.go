@@ -16,9 +16,9 @@ func (a *app) sync(w http.ResponseWriter, r *http.Request) {
 	}
 	h, err := a.health(r.Context())
 	if err != nil {
-		failed(w, "read the sync status", err)
+		failed(w, r, "read the sync status", err)
 		return
 	}
 	w.Header().Set("HX-Trigger", syncedEvent)
-	render(w, http.StatusOK, "sync-status", h)
+	render(w, r, http.StatusOK, "sync-status", h)
 }
