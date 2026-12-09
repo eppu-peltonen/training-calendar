@@ -12,7 +12,7 @@
 <main>
 <ol class="day-strip" aria-label="Days of the week">
 {{- range .Days}}
-<li><a class="day-strip__day{{if .Today}} day-strip__day--today{{end}}" href="/day/{{.Date}}">
+<li><a class="day-strip__day{{if .Today}} day-strip__day--today{{end}}" href="/day/{{.Date}}" data-drop-date="{{.Date}}">
 <span class="day-strip__name">{{.Date.Format "Mon"}}</span>
 <span class="day-strip__date">{{.Date.Format "2"}}</span>
 {{- if .Trained}}<span class="day-strip__dot" role="img" aria-label="Trained"></span>{{else}}<span class="day-strip__dot day-strip__dot--off"></span>{{end}}
@@ -40,6 +40,13 @@
 {{- else}}
 <p class="empty">No sessions this week.</p>
 {{- end}}
+<h2 class="section-title">Planned</h2>
+{{template "plan-list" .Plans}}
+<div class="period-actions">
+<button type="button" class="button button--text" hx-get="/week/{{.Week.Monday}}/copy" hx-target="#dialog">Copy plans to another week</button>
+<button type="button" class="button button--tonal" hx-get="/plan/new?date={{.PlanDate}}" hx-target="#dialog">Plan a session</button>
+</div>
+<div hidden hx-get="/week/{{.Week.Monday}}" hx-trigger="{{planned}} from:body" hx-target="#period" hx-swap="outerHTML"></div>
 </main>
 </div>
 {{- end}}

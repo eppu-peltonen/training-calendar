@@ -86,6 +86,24 @@ func (s *Store) HasActivities(ctx context.Context) (bool, error) {
 	return n == 1, err
 }
 
+// Sports returns the sport keys of the stored activities, each once, in alphabetical order.
+func (s *Store) Sports(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT DISTINCT sport FROM activity ORDER BY sport")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var list []string
+	for rows.Next() {
+		var sport string
+		if err := rows.Scan(&sport); err != nil {
+			return nil, err
+		}
+		list = append(list, sport)
+	}
+	return list, rows.Err()
+}
+
 // ActivitiesBetween returns the activities filed under the dates from one to another, both
 // included, in the order they started.
 func (s *Store) ActivitiesBetween(ctx context.Context, from, to diary.Date) ([]diary.Activity, error) {

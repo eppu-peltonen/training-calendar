@@ -11,21 +11,28 @@
 </header>
 <main>
 {{template "totals-card" .Totals}}
-<div class="period-actions"><button type="button" class="button button--tonal" hx-get="/month/{{.Month}}/sports" hx-target="#sheet" hx-swap="innerHTML">By sport</button></div>
+<div class="period-actions">
+<button type="button" class="button button--text" hx-get="/plan/new?date={{.PlanDate}}" hx-target="#dialog">Plan a session</button>
+<button type="button" class="button button--tonal" hx-get="/month/{{.Month}}/sports" hx-target="#sheet" hx-swap="innerHTML">By sport</button>
+</div>
+<div hidden hx-get="/month/{{.Month}}" hx-trigger="{{planned}} from:body" hx-target="#period" hx-swap="outerHTML"></div>
 <div class="month">
 <div class="month__head" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span><span class="month__head-summary">Week</span></div>
 {{- range .Weeks}}
 <section class="month-week" aria-label="{{week .Week}}">
 {{- range .Days}}
 <div class="month-day{{if not .InMonth}} month-day--outside{{end}}{{if .Today}} month-day--today{{end}}">
-<a class="month-day__date" href="/day/{{.Date}}" aria-label="{{.Date.Format "Monday 2 January"}}">{{.Date.Format "2"}}</a>
-{{- if .Sessions}}
+<a class="month-day__date" href="/day/{{.Date}}" aria-label="{{.Date.Format "Monday 2 January"}}" data-drop-date="{{.Date}}">{{.Date.Format "2"}}</a>
+{{- if or .Sessions .Plans}}
 <ul class="month-day__sessions">
 {{- range .Sessions}}
 <li><a class="month-session{{if .Excluded}} month-session--excluded{{end}}" href="/activity/{{.ID}}" title="{{.Name}}">{{template "sport-icon" .Sport}}<span class="month-session__time">{{hm .Duration}}</span>{{if .Effort.Source}}{{template "effort" .Effort}}{{end}}</a></li>
 {{- end}}
+{{- range .Plans}}
+<li>{{template "plan-chip" .}}</li>
+{{- end}}
 </ul>
-<span class="month-day__dots" aria-hidden="true">{{range .Sessions}}<span class="sport-dot sport-{{(sport .Sport).Colour}}"></span>{{end}}</span>
+<span class="month-day__dots" aria-hidden="true">{{range .Sessions}}<span class="sport-dot sport-{{(sport .Sport).Colour}}"></span>{{end}}{{range .Plans}}<span class="plan-dot sport-{{(sport .Sport).Colour}}"></span>{{end}}</span>
 {{- end}}
 </div>
 {{- end}}
