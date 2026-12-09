@@ -1,9 +1,6 @@
 package diary
 
-import (
-	"strings"
-	"time"
-)
+import "time"
 
 // Activity is one completed training session as Garmin recorded it, with the user's own note
 // and choice to leave it out of totals.
@@ -44,16 +41,9 @@ func (a Activity) Speed() (speed float64, ok bool) {
 	return a.Distance / a.Duration.Seconds(), true
 }
 
-// footSports are the parts of Garmin's sport keys for sports done on foot.
-var footSports = []string{"running", "walking", "hiking"}
-
 // ShowsPace reports whether the session's speed reads as pace, time per kilometre, as it
 // does on foot, rather than as kilometres per hour.
 func (a Activity) ShowsPace() bool {
-	for _, s := range footSports {
-		if strings.Contains(a.Sport, s) {
-			return true
-		}
-	}
-	return false
+	k := KindOf(a.Sport)
+	return k == SportRun || k == SportWalk
 }

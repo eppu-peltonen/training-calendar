@@ -163,6 +163,24 @@ func TestPaceIsForSportsOnFoot(t *testing.T) {
 	}
 }
 
+func TestKindOfSortsGarminSportKeys(t *testing.T) {
+	for sport, want := range map[string]diary.SportKind{
+		"running":              diary.SportRun,
+		"trail_running":        diary.SportRun,
+		"walking":              diary.SportWalk,
+		"hiking":               diary.SportWalk,
+		"cycling":              diary.SportBike,
+		"road_biking":          diary.SportBike,
+		"cross_country_skiing": diary.SportSki,
+		"strength_training":    diary.SportStrength,
+		"paddleboarding":       diary.SportOther,
+	} {
+		if got := diary.KindOf(sport); got != want {
+			t.Errorf("KindOf(%q) = %v, want %v", sport, got, want)
+		}
+	}
+}
+
 func TestParseDateRejectsOtherLayouts(t *testing.T) {
 	if _, err := diary.ParseDate("8.12.2026"); err == nil {
 		t.Error("ParseDate accepted 8.12.2026")
