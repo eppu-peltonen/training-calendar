@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -310,6 +311,22 @@ func TestChangesNeedTheCSRFHeaderThePageGives(t *testing.T) {
 		req.Header.Set("X-CSRF-Token", sent)
 		if rec := app.do(req); rec.Code != http.StatusForbidden {
 			t.Errorf("POST /sync with CSRF %q: status %d, want 403", sent, rec.Code)
+		}
+	}
+}
+
+func TestTemplatesDoNotSpellOutTheCSRFHeader(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("templates", "*.html"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("templates: %v, %v; want the page templates", files, err)
+	}
+	for _, name := range files {
+		text, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(strings.ToLower(string(text)), "x-csrf-token") {
+			t.Errorf("%s spells out the CSRF header; use the csrfHeader function or the body-open part", name)
 		}
 	}
 }

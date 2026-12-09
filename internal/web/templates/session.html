@@ -1,5 +1,5 @@
 {{template "head" (t "title.of" .Activity.Name)}}
-<body hx-headers='{"X-CSRF-Token": "{{.CSRF}}"}'>
+{{template "body-open" .CSRF}}
 <header class="top-app-bar">
 <a class="button button--text top-app-bar__back" href="/day/{{.Activity.LocalDate}}">{{shortDayMonth .Activity.LocalDate}}</a>
 <h1>{{.Activity.Name}}{{if .Activity.Excluded}} {{template "excluded-chip"}}{{end}}</h1>
