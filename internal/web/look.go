@@ -92,7 +92,7 @@ func (lk look) keep(w http.ResponseWriter, r *http.Request) {
 			Path:     "/",
 			MaxAge:   int(settingsLifetime.Seconds()),
 			HttpOnly: true,
-			Secure:   r.TLS != nil,
+			Secure:   isHTTPS(r),
 			SameSite: http.SameSiteLaxMode,
 		})
 	}

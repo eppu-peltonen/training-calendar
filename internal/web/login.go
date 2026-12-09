@@ -3,7 +3,6 @@ package web
 import (
 	"context"
 	"log/slog"
-	"net"
 	"net/http"
 
 	"training-calendar/internal/auth"
@@ -96,7 +95,7 @@ func (a *app) login(w http.ResponseWriter, r *http.Request) {
 		Path:     "/",
 		MaxAge:   int(auth.SessionLifetime.Seconds()),
 		HttpOnly: true,
-		Secure:   r.TLS != nil,
+		Secure:   isHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
 	})
 	http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -116,14 +115,4 @@ func (a *app) checkPassword(client, password string) (status int, problem messag
 	}
 	a.limiter.Succeeded(client)
 	return http.StatusOK, message{}
-}
-
-// clientOf is the address the request came from. The app serves the internet directly, with no
-// proxy in front, so the connection's address is the client's.
-func clientOf(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
 }
