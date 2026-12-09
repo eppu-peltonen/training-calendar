@@ -2,6 +2,20 @@ version: "2"
 
 linters:
   default: standard
+  enable:
+    - funlen
+    - gocognit
+    - gocyclo
+  # Function budgets, each set to the largest function on main when they were added.
+  # Split a function that goes over; lower a budget once the largest functions shrink.
+  settings:
+    funlen:
+      lines: 45
+      statements: 36
+    gocognit:
+      min-complexity: 18
+    gocyclo:
+      min-complexity: 15
 
 formatters:
   enable:
