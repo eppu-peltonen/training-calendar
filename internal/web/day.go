@@ -22,9 +22,8 @@ type dayView struct {
 }
 
 func (a *app) dayPage(w http.ResponseWriter, r *http.Request) {
-	date, err := diary.ParseDate(r.PathValue("date"))
-	if err != nil {
-		http.Error(w, "No such day. Write the date as YYYY-MM-DD, as in /day/2026-12-08.", http.StatusNotFound)
+	date, ok := pathDate(w, r, "/day/2026-12-08")
+	if !ok {
 		return
 	}
 	view, err := a.day(r.Context(), date)

@@ -1,48 +1,65 @@
 package web
 
 import (
-	"context"
-	"fmt"
-	"log/slog"
 	"net/http"
 
 	"training-calendar/internal/diary"
-	"training-calendar/internal/garminsync"
 )
 
 type weekView struct {
 	Week       diary.Week
+	Days       [7]stripDay
 	Activities []diary.Activity
 	Totals     diary.Totals
-	Health     garminsync.Health
-	CSRF       string
+	Zones      []zoneRow
+}
+
+// stripDay is a day in the strip at the top of the week.
+type stripDay struct {
+	Date    diary.Date
+	Trained bool // it has sessions, counted or not
+	Today   bool
+}
+
+func (a *app) thisWeekPage(w http.ResponseWriter, r *http.Request) {
+	a.showWeek(w, r, diary.WeekOf(a.Clock.Today()))
 }
 
 func (a *app) weekPage(w http.ResponseWriter, r *http.Request) {
-	a.renderWeek(w, r, "week.html")
+	if d, ok := pathDate(w, r, "/week/2026-12-07"); ok {
+		a.showWeek(w, r, diary.WeekOf(d))
+	}
 }
 
-// renderWeek renders this week with template name, which is the whole page or a fragment.
-func (a *app) renderWeek(w http.ResponseWriter, r *http.Request, name string) {
-	view, err := a.thisWeek(r.Context())
+func (a *app) showWeek(w http.ResponseWriter, r *http.Request, week diary.Week) {
+	list, err := a.Store.ActivitiesBetween(r.Context(), week.Monday, week.Sunday())
 	if err != nil {
-		slog.Error("read this week", "err", err)
-		http.Error(w, "Could not read the training data. Check the server log.", http.StatusInternalServerError)
+		failed(w, "read the week of "+week.Monday.String(), err)
 		return
 	}
-	view.CSRF = tokenOf(r.Context()).CSRF()
-	render(w, http.StatusOK, name, view)
+	a.showPeriod(w, r, toWeek, weekViewOf(week, a.Clock.Today(), list))
 }
 
-func (a *app) thisWeek(ctx context.Context) (weekView, error) {
-	week := diary.WeekOf(a.Clock.Today())
-	list, err := a.Store.ActivitiesBetween(ctx, week.Monday, week.Sunday())
-	if err != nil {
-		return weekView{}, fmt.Errorf("read the activities of the week of %s: %w", week.Monday, err)
+// weekViewOf lays out the week from its activities.
+func weekViewOf(week diary.Week, today diary.Date, list []diary.Activity) weekView {
+	totals := diary.Sum(list)
+	view := weekView{Week: week, Activities: list, Totals: totals, Zones: zoneRows(&totals.Zones, nil)}
+	for i, d := range week.Days() {
+		view.Days[i] = stripDay{Date: d, Trained: len(diary.Between(list, d, d)) > 0, Today: d == today}
 	}
-	h, err := a.health(ctx)
-	if err != nil {
-		return weekView{}, err
+	return view
+}
+
+func (a *app) weekSports(w http.ResponseWriter, r *http.Request) {
+	d, ok := pathDate(w, r, "/week/2026-12-07/sports")
+	if !ok {
+		return
 	}
-	return weekView{Week: week, Activities: list, Totals: diary.Sum(list), Health: h}, nil
+	week := diary.WeekOf(d)
+	list, err := a.Store.ActivitiesBetween(r.Context(), week.Monday, week.Sunday())
+	if err != nil {
+		failed(w, "read the week of "+week.Monday.String(), err)
+		return
+	}
+	render(w, http.StatusOK, "sports-sheet", sportsViewOf(weekName(week), list))
 }

@@ -1,0 +1,26 @@
+{{- define "sports-sheet"}}
+<dialog class="sheet" open aria-labelledby="sheet-title">
+<form method="dialog" class="sheet__scrim"><button class="sheet__scrim-button" aria-label="Close"></button></form>
+<section class="sheet__surface">
+<span class="sheet__handle" aria-hidden="true"></span>
+<h2 class="sheet__title" id="sheet-title">By sport · {{.Title}}</h2>
+{{- if .Sports}}
+<ul class="list sheet__list">
+{{- range .Sports}}
+<li class="list-item" id="sport-{{.Sport}}">
+<div class="list-item__leading">{{template "sport-icon" .Sport}}</div>
+<div class="list-item__content">
+<div class="list-item__headline">{{.Sport}}</div>
+<div class="list-item__supporting">{{template "totals-line" .Totals}}</div>
+</div>
+</li>
+{{- end}}
+</ul>
+{{- else}}
+<p class="empty">No sessions.</p>
+{{- end}}
+<p class="sheet__total" id="sports-total">All sports: {{template "totals-line" .Totals}}</p>
+<form method="dialog" class="sheet__actions"><button class="button button--text">Close</button></form>
+</section>
+</dialog>
+{{- end}}

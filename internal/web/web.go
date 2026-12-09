@@ -50,7 +50,11 @@ func New(cfg Config) http.Handler {
 	}
 	a := &app{Config: cfg, limiter: auth.NewLimiter()}
 	private := http.NewServeMux()
-	private.HandleFunc("GET /{$}", a.weekPage)
+	private.HandleFunc("GET /{$}", a.thisWeekPage)
+	private.HandleFunc("GET /week/{date}", a.weekPage)
+	private.HandleFunc("GET /week/{date}/sports", a.weekSports)
+	private.HandleFunc("GET /month/{month}", a.monthPage)
+	private.HandleFunc("GET /month/{month}/sports", a.monthSports)
 	private.HandleFunc("POST /sync", a.sync)
 	private.HandleFunc("GET /day/{date}", a.dayPage)
 	private.HandleFunc("GET /activity/{id}", a.sessionPage)

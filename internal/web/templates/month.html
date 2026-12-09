@@ -1,0 +1,43 @@
+{{template "head" "Training calendar"}}
+{{template "page-top" .}}
+{{template "month-period" .Period}}
+{{template "page-bottom" .}}
+{{- define "month-period"}}
+<div id="period" class="period period--wide" hx-get="/month/{{.Month}}" hx-trigger="{{synced}} from:body" hx-swap="outerHTML">
+<header class="top-app-bar period-bar">
+<a class="icon-button" href="/month/{{.Month.Prev}}" hx-get="/month/{{.Month.Prev}}"{{template "period-link"}} aria-label="Previous month">{{template "icon" "prev"}}</a>
+<h1>{{month .Month}}</h1>
+<a class="icon-button" href="/month/{{.Month.Next}}" hx-get="/month/{{.Month.Next}}"{{template "period-link"}} aria-label="Next month">{{template "icon" "next"}}</a>
+</header>
+<main>
+{{template "totals-card" .Totals}}
+<div class="period-actions"><button type="button" class="button button--tonal" hx-get="/month/{{.Month}}/sports" hx-target="#sheet" hx-swap="innerHTML">By sport</button></div>
+<div class="month">
+<div class="month__head" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span><span class="month__head-summary">Week</span></div>
+{{- range .Weeks}}
+<section class="month-week" aria-label="{{week .Week}}">
+{{- range .Days}}
+<div class="month-day{{if not .InMonth}} month-day--outside{{end}}{{if .Today}} month-day--today{{end}}">
+<a class="month-day__date" href="/day/{{.Date}}" aria-label="{{.Date.Format "Monday 2 January"}}">{{.Date.Format "2"}}</a>
+{{- if .Sessions}}
+<ul class="month-day__sessions">
+{{- range .Sessions}}
+<li><a class="month-session{{if .Excluded}} month-session--excluded{{end}}" href="/activity/{{.ID}}" title="{{.Name}}">{{template "sport-icon" .Sport}}<span class="month-session__time">{{hm .Duration}}</span>{{if .Effort.Source}}{{template "effort" .Effort}}{{end}}</a></li>
+{{- end}}
+</ul>
+<span class="month-day__dots" aria-hidden="true">{{range .Sessions}}<span class="sport-dot sport-{{(sport .Sport).Colour}}"></span>{{end}}</span>
+{{- end}}
+</div>
+{{- end}}
+<dl class="week-summary" id="week-{{.Week.Monday}}">
+<div><dt>Duration</dt><dd id="week-{{.Week.Monday}}-duration">{{hm .Totals.Duration}}</dd></div>
+<div><dt>Distance</dt><dd id="week-{{.Week.Monday}}-distance">{{km .Totals.Distance}} km</dd></div>
+<div><dt>Sessions</dt><dd id="week-{{.Week.Monday}}-sessions">{{.Totals.Sessions}}</dd></div>
+<div><dt>Calories</dt><dd id="week-{{.Week.Monday}}-calories">{{kcal .Totals.Calories}} kcal</dd></div>
+</dl>
+</section>
+{{- end}}
+</div>
+</main>
+</div>
+{{- end}}

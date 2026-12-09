@@ -32,6 +32,21 @@
   --md-sys-color-outline: #79747e;
   --md-sys-color-outline-variant: #cac4d0;
   --md-sys-color-shadow: #000000;
+  --md-sys-color-scrim: #000000;
+
+  /* Sport colours: tone 40 of twelve M3 tonal palettes, a hue every 30 degrees */
+  --sport-color-0: #ba1a1a;
+  --sport-color-1: #9a4600;
+  --sport-color-2: #7c5800;
+  --sport-color-3: #5b6300;
+  --sport-color-4: #2e6c00;
+  --sport-color-5: #006d3b;
+  --sport-color-6: #006a64;
+  --sport-color-7: #00668a;
+  --sport-color-8: #0061a4;
+  --sport-color-9: #4355b9;
+  --sport-color-10: #7b4ea6;
+  --sport-color-11: #984061;
 
   /* Type scale: font, size / line height, weight */
   --md-ref-typeface-plain: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -90,6 +105,20 @@
     --md-sys-color-surface-container-highest: #36343b;
     --md-sys-color-outline: #938f99;
     --md-sys-color-outline-variant: #49454f;
+
+    /* Sport colours: tone 80 of the same palettes */
+    --sport-color-0: #ffb4ab;
+    --sport-color-1: #ffb68b;
+    --sport-color-2: #f7bd48;
+    --sport-color-3: #c4cf5f;
+    --sport-color-4: #8fdc5f;
+    --sport-color-5: #6bdd9b;
+    --sport-color-6: #4fdbd0;
+    --sport-color-7: #7dd0ff;
+    --sport-color-8: #9ecaff;
+    --sport-color-9: #bac3ff;
+    --sport-color-10: #e2b6ff;
+    --sport-color-11: #ffb0c8;
   }
 }
 
@@ -641,4 +670,466 @@ a.list-item__leading {
   outline: none;
   border: 2px solid var(--md-sys-color-primary);
   padding: 0 calc(1rem - 1px);
+}
+
+/* Icons: Material Symbols drawn inline at 24 px in the text colour */
+
+.icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+/* Icon button: 40 px with a state layer, inside a 48 px target */
+
+.icon-button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 4px;
+  border-radius: var(--md-sys-shape-corner-full);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.icon-button:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 8%, transparent);
+}
+
+.icon-button:focus-visible,
+.icon-button:active {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 10%, transparent);
+}
+
+/* Tonal button */
+
+.button--tonal {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+/* A period, week or month, with its title between the ways to the one before and after */
+
+.period-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.25rem;
+}
+
+.period-bar h1 {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font: var(--md-sys-typescale-title-large);
+}
+
+.period--wide .top-app-bar,
+.period--wide main {
+  max-width: 72rem;
+}
+
+.period-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+/* Room below the content for the navigation bar */
+
+body:has(.nav-bar) {
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+
+/* Week: a strip of seven days with a dot on training days */
+
+.day-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.day-strip__day {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+}
+
+.day-strip__day:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.day-strip__day--today {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.day-strip__name {
+  font: var(--md-sys-typescale-label-small);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.day-strip__date {
+  font: var(--md-sys-typescale-title-medium);
+}
+
+.day-strip__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+}
+
+.day-strip__dot--off {
+  background: transparent;
+}
+
+/* Sport colours: a class per colour sets --sport for the icon or dot inside it */
+
+.sport-0 { --sport: var(--sport-color-0); }
+.sport-1 { --sport: var(--sport-color-1); }
+.sport-2 { --sport: var(--sport-color-2); }
+.sport-3 { --sport: var(--sport-color-3); }
+.sport-4 { --sport: var(--sport-color-4); }
+.sport-5 { --sport: var(--sport-color-5); }
+.sport-6 { --sport: var(--sport-color-6); }
+.sport-7 { --sport: var(--sport-color-7); }
+.sport-8 { --sport: var(--sport-color-8); }
+.sport-9 { --sport: var(--sport-color-9); }
+.sport-10 { --sport: var(--sport-color-10); }
+.sport-11 { --sport: var(--sport-color-11); }
+
+.sport-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--sport);
+}
+
+.sport-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--sport);
+}
+
+/* Month: phone first, each day a cell of sport dots that opens the day, and each week's
+ * summary below it. From 600 px each session is a row, and the summary is the eighth column. */
+
+.month {
+  margin-top: 1rem;
+}
+
+.month__head,
+.month-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.month__head {
+  font: var(--md-sys-typescale-label-small);
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+}
+
+.month__head-summary {
+  display: none;
+}
+
+.month-week {
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.month-day {
+  position: relative;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0.25rem;
+  text-align: center;
+}
+
+.month-day--outside {
+  opacity: 0.5;
+}
+
+.month-day__date {
+  display: inline-block;
+  min-width: 1.75rem;
+  border-radius: var(--md-sys-shape-corner-full);
+  font: var(--md-sys-typescale-label-medium);
+  line-height: 1.75rem;
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+}
+
+/* On a phone the date's link covers the whole cell, so tapping the day opens it. */
+.month-day__date::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.month-day--today .month-day__date {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.month-day__dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+
+.month-day__sessions {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-summary {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container);
+}
+
+.week-summary div {
+  display: flex;
+  gap: 0.25rem;
+  align-items: baseline;
+}
+
+.week-summary dt {
+  font: var(--md-sys-typescale-label-small);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.week-summary dd {
+  margin: 0;
+  font: var(--md-sys-typescale-label-large);
+}
+
+@media (min-width: 600px) {
+  .month-week {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, 1.25fr);
+  }
+
+  .month__head {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, 1.25fr);
+  }
+
+  .month__head-summary {
+    display: block;
+  }
+
+  .month-day {
+    min-height: 6rem;
+    text-align: start;
+    border-inline-end: 1px solid var(--md-sys-color-outline-variant);
+  }
+
+  .month-day__date::after {
+    content: none;
+  }
+
+  .month-day__dots {
+    display: none;
+  }
+
+  .month-day__sessions {
+    display: block;
+  }
+
+  .week-summary {
+    grid-column: auto;
+    flex-direction: column;
+    justify-content: flex-start;
+    margin: 0.25rem 0 0.25rem 0.25rem;
+  }
+
+  .week-summary div {
+    justify-content: space-between;
+  }
+}
+
+.month-session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.25rem;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  font: var(--md-sys-typescale-label-medium);
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+}
+
+.month-session:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.month-session .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.month-session .effort__dot {
+  width: 6px;
+  height: 6px;
+}
+
+.month-session--excluded {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+/* Navigation bar: 80 px at the bottom, a pill behind the current destination's icon */
+
+.nav-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  height: calc(80px + env(safe-area-inset-bottom));
+  padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
+  background: var(--md-sys-color-surface-container);
+}
+
+.nav-bar__item {
+  display: grid;
+  flex: 0 1 7rem;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  color: var(--md-sys-color-on-surface-variant);
+  text-decoration: none;
+}
+
+.nav-bar__indicator {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 64px;
+  height: 32px;
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+.nav-bar__item:hover .nav-bar__indicator {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.nav-bar__item[aria-current="page"] {
+  color: var(--md-sys-color-on-surface);
+}
+
+.nav-bar__item[aria-current="page"] .nav-bar__indicator {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.nav-bar__label {
+  font: var(--md-sys-typescale-label-medium);
+}
+
+.nav-bar__item--disabled {
+  opacity: 0.38;
+}
+
+.nav-bar__item--disabled .nav-bar__indicator {
+  background: none;
+}
+
+/* Bottom sheet: an open <dialog> over a scrim. The scrim is a button that closes the
+ * dialog through its form, so closing needs no script. */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.sheet__scrim {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+
+.sheet__scrim-button {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--md-sys-color-scrim);
+  opacity: 0.32;
+  cursor: pointer;
+}
+
+.sheet__surface {
+  position: absolute;
+  inset: auto 0 0;
+  max-width: 640px;
+  max-height: 85vh;
+  margin: 0 auto;
+  padding: 0 1rem calc(1rem + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+}
+
+.sheet__handle {
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin: 22px auto;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-on-surface-variant);
+  opacity: 0.4;
+}
+
+.sheet__title {
+  margin: 0 0 0.5rem;
+  font: var(--md-sys-typescale-title-medium);
+}
+
+.sheet__list {
+  background: none;
+}
+
+.sheet__total {
+  margin: 0.5rem 0 0;
+  font: var(--md-sys-typescale-label-large);
+}
+
+.sheet__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
 }
