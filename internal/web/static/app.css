@@ -2,51 +2,87 @@
  * Tokens follow M3's names (md.sys.color.*, md.sys.typescale.*, md.sys.shape.*) as custom
  * properties. The colour roles are M3's baseline scheme until a seed colour is chosen. */
 
+/* Themes: each colour is written once as light-dark(light, dark), and color-scheme picks which
+ * of the two shows. It follows the system (prefers-color-scheme) unless the settings set
+ * data-theme on the page. A test checks that each role on its background meets WCAG AA. */
 :root {
-  /* Colour roles, light */
-  --md-sys-color-primary: #6750a4;
-  --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-primary-container: #eaddff;
-  --md-sys-color-on-primary-container: #21005d;
-  --md-sys-color-secondary: #625b71;
-  --md-sys-color-on-secondary: #ffffff;
-  --md-sys-color-secondary-container: #e8def8;
-  --md-sys-color-on-secondary-container: #1d192b;
-  --md-sys-color-tertiary: #7d5260;
-  --md-sys-color-on-tertiary: #ffffff;
-  --md-sys-color-tertiary-container: #ffd8e4;
-  --md-sys-color-on-tertiary-container: #31111d;
-  --md-sys-color-error: #b3261e;
-  --md-sys-color-on-error: #ffffff;
-  --md-sys-color-error-container: #f9dedc;
-  --md-sys-color-on-error-container: #410e0b;
-  --md-sys-color-surface: #fef7ff;
-  --md-sys-color-on-surface: #1d1b20;
-  --md-sys-color-surface-variant: #e7e0ec;
-  --md-sys-color-on-surface-variant: #49454f;
-  --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #f7f2fa;
-  --md-sys-color-surface-container: #f3edf7;
-  --md-sys-color-surface-container-high: #ece6f0;
-  --md-sys-color-surface-container-highest: #e6e0e9;
-  --md-sys-color-outline: #79747e;
-  --md-sys-color-outline-variant: #cac4d0;
-  --md-sys-color-shadow: #000000;
-  --md-sys-color-scrim: #000000;
+  color-scheme: light dark;
+}
 
-  /* Sport colours: tone 40 of twelve M3 tonal palettes, a hue every 30 degrees */
-  --sport-color-0: #ba1a1a;
-  --sport-color-1: #9a4600;
-  --sport-color-2: #7c5800;
-  --sport-color-3: #5b6300;
-  --sport-color-4: #2e6c00;
-  --sport-color-5: #006d3b;
-  --sport-color-6: #006a64;
-  --sport-color-7: #00668a;
-  --sport-color-8: #0061a4;
-  --sport-color-9: #4355b9;
-  --sport-color-10: #7b4ea6;
-  --sport-color-11: #984061;
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root {
+  /* Colour roles: light-dark(light, dark) */
+  --md-sys-color-primary: light-dark(#6750a4, #d0bcff);
+  --md-sys-color-on-primary: light-dark(#ffffff, #381e72);
+  --md-sys-color-primary-container: light-dark(#eaddff, #4f378b);
+  --md-sys-color-on-primary-container: light-dark(#21005d, #eaddff);
+  --md-sys-color-inverse-primary: light-dark(#d0bcff, #6750a4);
+  --md-sys-color-secondary: light-dark(#625b71, #ccc2dc);
+  --md-sys-color-on-secondary: light-dark(#ffffff, #332d41);
+  --md-sys-color-secondary-container: light-dark(#e8def8, #4a4458);
+  --md-sys-color-on-secondary-container: light-dark(#1d192b, #e8def8);
+  --md-sys-color-tertiary: light-dark(#7d5260, #efb8c8);
+  --md-sys-color-on-tertiary: light-dark(#ffffff, #492532);
+  --md-sys-color-tertiary-container: light-dark(#ffd8e4, #633b48);
+  --md-sys-color-on-tertiary-container: light-dark(#31111d, #ffd8e4);
+  --md-sys-color-error: light-dark(#b3261e, #f2b8b5);
+  --md-sys-color-on-error: light-dark(#ffffff, #601410);
+  --md-sys-color-error-container: light-dark(#f9dedc, #8c1d18);
+  --md-sys-color-on-error-container: light-dark(#410e0b, #f9dedc);
+  --md-sys-color-primary-fixed: light-dark(#eaddff, #eaddff);
+  --md-sys-color-primary-fixed-dim: light-dark(#d0bcff, #d0bcff);
+  --md-sys-color-on-primary-fixed: light-dark(#21005d, #21005d);
+  --md-sys-color-on-primary-fixed-variant: light-dark(#4f378b, #4f378b);
+  --md-sys-color-secondary-fixed: light-dark(#e8def8, #e8def8);
+  --md-sys-color-secondary-fixed-dim: light-dark(#ccc2dc, #ccc2dc);
+  --md-sys-color-on-secondary-fixed: light-dark(#1d192b, #1d192b);
+  --md-sys-color-on-secondary-fixed-variant: light-dark(#4a4458, #4a4458);
+  --md-sys-color-tertiary-fixed: light-dark(#ffd8e4, #ffd8e4);
+  --md-sys-color-tertiary-fixed-dim: light-dark(#efb8c8, #efb8c8);
+  --md-sys-color-on-tertiary-fixed: light-dark(#31111d, #31111d);
+  --md-sys-color-on-tertiary-fixed-variant: light-dark(#633b48, #633b48);
+  --md-sys-color-background: light-dark(#fef7ff, #141218);
+  --md-sys-color-on-background: light-dark(#1d1b20, #e6e0e9);
+  --md-sys-color-surface: light-dark(#fef7ff, #141218);
+  --md-sys-color-on-surface: light-dark(#1d1b20, #e6e0e9);
+  --md-sys-color-surface-variant: light-dark(#e7e0ec, #49454f);
+  --md-sys-color-on-surface-variant: light-dark(#49454f, #cac4d0);
+  --md-sys-color-surface-dim: light-dark(#ded8e1, #141218);
+  --md-sys-color-surface-bright: light-dark(#fef7ff, #3b383e);
+  --md-sys-color-surface-container-lowest: light-dark(#ffffff, #0f0d13);
+  --md-sys-color-surface-container-low: light-dark(#f7f2fa, #1d1b20);
+  --md-sys-color-surface-container: light-dark(#f3edf7, #211f26);
+  --md-sys-color-surface-container-high: light-dark(#ece6f0, #2b2930);
+  --md-sys-color-surface-container-highest: light-dark(#e6e0e9, #36343b);
+  --md-sys-color-surface-tint: light-dark(#6750a4, #d0bcff);
+  --md-sys-color-inverse-surface: light-dark(#322f35, #e6e0e9);
+  --md-sys-color-inverse-on-surface: light-dark(#f5eff7, #322f35);
+  --md-sys-color-outline: light-dark(#79747e, #938f99);
+  --md-sys-color-outline-variant: light-dark(#cac4d0, #49454f);
+  --md-sys-color-shadow: light-dark(#000000, #000000);
+  --md-sys-color-scrim: light-dark(#000000, #000000);
+
+  /* Sport colours: tone 40 (light) and tone 80 (dark) of twelve M3 tonal palettes, a hue
+   * every 30 degrees */
+  --sport-color-0: light-dark(#ba1a1a, #ffb4ab);
+  --sport-color-1: light-dark(#9a4600, #ffb68b);
+  --sport-color-2: light-dark(#7c5800, #f7bd48);
+  --sport-color-3: light-dark(#5b6300, #c4cf5f);
+  --sport-color-4: light-dark(#2e6c00, #8fdc5f);
+  --sport-color-5: light-dark(#006d3b, #6bdd9b);
+  --sport-color-6: light-dark(#006a64, #4fdbd0);
+  --sport-color-7: light-dark(#00668a, #7dd0ff);
+  --sport-color-8: light-dark(#0061a4, #9ecaff);
+  --sport-color-9: light-dark(#4355b9, #bac3ff);
+  --sport-color-10: light-dark(#7b4ea6, #e2b6ff);
+  --sport-color-11: light-dark(#984061, #ffb0c8);
 
   /* Type scale: font, size / line height, weight */
   --md-ref-typeface-plain: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -71,55 +107,6 @@
   --md-sys-shape-corner-large: 16px;
   --md-sys-shape-corner-extra-large: 28px;
   --md-sys-shape-corner-full: 9999px;
-
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* Colour roles, dark */
-    --md-sys-color-primary: #d0bcff;
-    --md-sys-color-on-primary: #381e72;
-    --md-sys-color-primary-container: #4f378b;
-    --md-sys-color-on-primary-container: #eaddff;
-    --md-sys-color-secondary: #ccc2dc;
-    --md-sys-color-on-secondary: #332d41;
-    --md-sys-color-secondary-container: #4a4458;
-    --md-sys-color-on-secondary-container: #e8def8;
-    --md-sys-color-tertiary: #efb8c8;
-    --md-sys-color-on-tertiary: #492532;
-    --md-sys-color-tertiary-container: #633b48;
-    --md-sys-color-on-tertiary-container: #ffd8e4;
-    --md-sys-color-error: #f2b8b5;
-    --md-sys-color-on-error: #601410;
-    --md-sys-color-error-container: #8c1d18;
-    --md-sys-color-on-error-container: #f9dedc;
-    --md-sys-color-surface: #141218;
-    --md-sys-color-on-surface: #e6e0e9;
-    --md-sys-color-surface-variant: #49454f;
-    --md-sys-color-on-surface-variant: #cac4d0;
-    --md-sys-color-surface-container-lowest: #0f0d13;
-    --md-sys-color-surface-container-low: #1d1b20;
-    --md-sys-color-surface-container: #211f26;
-    --md-sys-color-surface-container-high: #2b2930;
-    --md-sys-color-surface-container-highest: #36343b;
-    --md-sys-color-outline: #938f99;
-    --md-sys-color-outline-variant: #49454f;
-
-    /* Sport colours: tone 80 of the same palettes */
-    --sport-color-0: #ffb4ab;
-    --sport-color-1: #ffb68b;
-    --sport-color-2: #f7bd48;
-    --sport-color-3: #c4cf5f;
-    --sport-color-4: #8fdc5f;
-    --sport-color-5: #6bdd9b;
-    --sport-color-6: #4fdbd0;
-    --sport-color-7: #7dd0ff;
-    --sport-color-8: #9ecaff;
-    --sport-color-9: #bac3ff;
-    --sport-color-10: #e2b6ff;
-    --sport-color-11: #ffb0c8;
-  }
 }
 
 /* Page */
@@ -135,6 +122,9 @@ body {
   background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
   font: var(--md-sys-typescale-body-large);
+  /* The page reaches the screen's edges (viewport-fit=cover); keep clear of a notch on its side. */
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
 }
 
 main {
@@ -1123,6 +1113,35 @@ body:has(.nav-bar) {
 
 .nav-bar__label {
   font: var(--md-sys-typescale-label-medium);
+}
+
+/* Settings: each setting a list of radio buttons, M3's radio button in a one-line list item */
+
+.settings__group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings__group legend {
+  padding: 0;
+}
+
+.radio-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 1rem;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.radio {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--md-sys-color-primary);
 }
 
 /* Bottom sheet: an open <dialog> over a scrim. The scrim is a button that closes the

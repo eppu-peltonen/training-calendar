@@ -1,13 +1,25 @@
 {{- define "head"}}<!doctype html>
-<html lang="en">
+<html lang="{{lang}}"{{with theme}} data-theme="{{.}}"{{end}}>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.}}</title>
-<link rel="stylesheet" href="/static/app.css">
+{{- template "head-meta" .}}
 <script src="/static/htmx.min.js" defer></script>
 <script src="/static/plans.js" defer></script>
 </head>
+{{- end}}
+{{- /* What every page's head has: its title, the stylesheet, and what installs the app on a
+     phone's home screen, opening full screen. */}}
+{{- define "head-meta"}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{.}}</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{t "app.name"}}">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/install.js" defer></script>
 {{- end}}
 {{- define "page-top"}}
 <body hx-headers='{"X-CSRF-Token": "{{.CSRF}}"}'>
@@ -17,34 +29,35 @@
 {{- define "page-bottom"}}
 <div id="sheet"></div>
 <div id="dialog"></div>
-<nav class="nav-bar" aria-label="Views">
-<a class="nav-bar__item" href="/"{{if eq .At "week"}} aria-current="page"{{end}}><span class="nav-bar__indicator">{{template "icon" "week"}}</span><span class="nav-bar__label">Week</span></a>
-<a class="nav-bar__item" href="/month/{{.ThisMonth}}"{{if eq .At "month"}} aria-current="page"{{end}}><span class="nav-bar__indicator">{{template "icon" "month"}}</span><span class="nav-bar__label">Month</span></a>
-<a class="nav-bar__item" href="/year/{{.ThisYear}}"{{if eq .At "year"}} aria-current="page"{{end}}><span class="nav-bar__indicator">{{template "icon" "year"}}</span><span class="nav-bar__label">Year</span></a>
+<nav class="nav-bar" aria-label="{{t "nav.label"}}">
+<a class="nav-bar__item" href="/"{{if eq .At "week"}} aria-current="page"{{end}}><span class="nav-bar__indicator">{{template "icon" "week"}}</span><span class="nav-bar__label">{{t "nav.week"}}</span></a>
+<a class="nav-bar__item" href="/month/{{.ThisMonth}}"{{if eq .At "month"}} aria-current="page"{{end}}><span class="nav-bar__indicator">{{template "icon" "month"}}</span><span class="nav-bar__label">{{t "nav.month"}}</span></a>
+<a class="nav-bar__item" href="/year/{{.ThisYear}}"{{if eq .At "year"}} aria-current="page"{{end}}><span class="nav-bar__indicator">{{template "icon" "year"}}</span><span class="nav-bar__label">{{t "nav.year"}}</span></a>
+<a class="nav-bar__item" href="/settings"{{if eq .At "settings"}} aria-current="page"{{end}}><span class="nav-bar__indicator">{{template "icon" "settings"}}</span><span class="nav-bar__label">{{t "nav.settings"}}</span></a>
 </nav>
 </body>
 </html>
 {{- end}}
 {{- define "period-link"}} hx-target="#period" hx-swap="outerHTML show:window:top" hx-push-url="true"{{end}}
 {{- define "totals-card"}}
-<section class="card" aria-label="Totals of all sports">
+<section class="card" aria-label="{{t "totals.label"}}">
 <dl class="totals">
-<div><dt>Sessions</dt><dd id="total-sessions">{{.Sessions}}</dd></div>
-<div><dt>Duration</dt><dd id="total-duration">{{hm .Duration}}</dd></div>
-<div><dt>Distance</dt><dd id="total-distance">{{km .Distance}} km</dd></div>
-<div><dt>Calories</dt><dd id="total-calories">{{kcal .Calories}} kcal</dd></div>
+<div><dt>{{t "totals.sessions"}}</dt><dd id="total-sessions">{{.Sessions}}</dd></div>
+<div><dt>{{t "totals.duration"}}</dt><dd id="total-duration">{{hm .Duration}}</dd></div>
+<div><dt>{{t "totals.distance"}}</dt><dd id="total-distance">{{km .Distance}} km</dd></div>
+<div><dt>{{t "totals.calories"}}</dt><dd id="total-calories">{{kcal .Calories}} kcal</dd></div>
 {{- with .Plans}}
-<div><dt>Plans done</dt><dd id="total-plans">{{template "plan-tally" .}}</dd></div>
+<div><dt>{{t "totals.plans-done"}}</dt><dd id="total-plans">{{template "plan-tally" .}}</dd></div>
 {{- end}}
 </dl>
 </section>
 {{- end}}
-{{- define "totals-line"}}{{.Sessions}} session{{if ne .Sessions 1}}s{{end}} · {{hm .Duration}} · {{km .Distance}} km · {{kcal .Calories}} kcal{{end}}
+{{- define "totals-line"}}{{plural "totals.session-count" .Sessions}} · {{hm .Duration}} · {{km .Distance}} km · {{kcal .Calories}} kcal{{end}}
 {{- define "zone-bars"}}
 <ul class="list zones" id="zones">
 {{- range .}}
 <li class="zone">
-<span class="zone__name">Zone {{.Zone}}</span>
+<span class="zone__name">{{t "zones.zone" .Zone}}</span>
 <span class="zone__limits">{{.Limits}}</span>
 <span class="zone__bar"><span class="zone__fill" style="width: {{.Percent}}%"></span></span>
 <span class="zone__time" id="zone-{{.Zone}}">{{hm .Time}}</span>
@@ -65,13 +78,14 @@
 {{- else if eq . "year"}}M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z
 {{- else if eq . "prev"}}M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z
 {{- else if eq . "next"}}M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z
+{{- else if eq . "settings"}}M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z
 {{- else}}M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.84 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z
 {{- end}}"/></svg>{{end}}
-{{- define "missing"}}<span class="missing">Missing</span>{{end}}
-{{- define "excluded-chip"}}<span class="chip">Excluded</span>{{end}}
+{{- define "missing"}}<span class="missing">{{t "missing"}}</span>{{end}}
+{{- define "excluded-chip"}}<span class="chip">{{t "excluded"}}</span>{{end}}
 {{- define "effort"}}
-{{- with source .}}<span class="effort" role="img" aria-label="Effort {{$.Dots}} of 5, {{.}}">
-{{- range dots $}}<span class="effort__dot{{if .}} effort__dot--on{{end}}"></span>{{end -}}
+{{- if .Source}}<span class="effort" role="img" aria-label="{{t "effort.label" .Dots (say (source .))}}">
+{{- range dots .}}<span class="effort__dot{{if .}} effort__dot--on{{end}}"></span>{{end -}}
 </span>
 {{- else}}{{template "missing"}}{{end}}
 {{- end}}
@@ -79,21 +93,21 @@
 <form class="note" id="note-{{.ID}}" hx-post="/activity/{{.ID}}/note" hx-swap="outerHTML">
 <div class="outlined-field">
 <textarea class="outlined-field__input" id="note-text-{{.ID}}" name="note" rows="4" maxlength="4000" placeholder=" ">{{.Note}}</textarea>
-<label class="outlined-field__label" for="note-text-{{.ID}}">Note</label>
+<label class="outlined-field__label" for="note-text-{{.ID}}">{{t "note.label"}}</label>
 </div>
-{{- if .Problem}}
-<p class="note__problem" role="alert">{{.Problem}}</p>
+{{- if .Problem.Key}}
+<p class="note__problem" role="alert">{{say .Problem}}</p>
 {{- end}}
 <div class="note__actions">
-{{- if .Saved}}<span class="note__saved" role="status">Saved</span>{{end}}
-<button type="submit" class="button button--filled">Save note</button>
+{{- if .Saved}}<span class="note__saved" role="status">{{t "note.saved"}}</span>{{end}}
+<button type="submit" class="button button--filled">{{t "note.save"}}</button>
 </div>
 </form>
 {{- end}}
 {{- define "exclude-switch"}}
 <form class="switch-row" id="exclude-{{.ID}}" hx-post="/activity/{{.ID}}/excluded" hx-trigger="change" hx-swap="outerHTML">
-<label class="switch-row__label" for="excluded-{{.ID}}">Exclude from totals
-<span class="switch-row__supporting">{{if .Excluded}}Left out of totals, still shown and marked excluded.{{else}}Counted in totals.{{end}}</span>
+<label class="switch-row__label" for="excluded-{{.ID}}">{{t "exclude.label"}}
+<span class="switch-row__supporting">{{if .Excluded}}{{t "exclude.on"}}{{else}}{{t "exclude.off"}}{{end}}</span>
 </label>
 <input class="switch" type="checkbox" role="switch" id="excluded-{{.ID}}" name="excluded"{{if .Excluded}} checked{{end}}>
 </form>

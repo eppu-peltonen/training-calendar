@@ -1,22 +1,22 @@
 {{- define "sync-status"}}
-<section id="sync-status" class="sync-status" aria-label="Sync with Garmin" aria-live="polite">
+<section id="sync-status" class="sync-status" aria-label="{{t "sync.label"}}" aria-live="polite">
 {{- if .Failure}}
 <div class="banner banner--error" role="alert">
-<p class="banner__text" id="sync-failure">Sync with Garmin failed on {{when .FailedAt}}: {{.Failure}}</p>
+<p class="banner__text" id="sync-failure">{{t "sync.failed" (dayTime .FailedAt) .Failure}}</p>
 </div>
 {{- end}}
 {{- if .KeyWarning}}
 <div class="banner banner--warning" role="alert">
 <p class="banner__text" id="key-warning">
-{{- if lt .KeyDaysLeft 0}}The Garmin key expired on {{.KeyExpires.Format "2 Jan 2006"}}.
-{{- else if eq .KeyDaysLeft 0}}The Garmin key expires today.
-{{- else}}The Garmin key expires in {{.KeyDaysLeft}} day{{if ne .KeyDaysLeft 1}}s{{end}}, on {{.KeyExpires.Format "2 Jan 2006"}}.
-{{- end}} Create a new key in Garmin Connect's settings, then set GARMIN_API_KEY and GARMIN_KEY_EXPIRES on the server.</p>
+{{- if lt .KeyDaysLeft 0}}{{t "key.expired" (dayMonthYear .KeyExpires)}}
+{{- else if eq .KeyDaysLeft 0}}{{t "key.expires-today"}}
+{{- else}}{{plural "key.expires-in" .KeyDaysLeft (dayMonthYear .KeyExpires)}}
+{{- end}} {{t "key.renew"}}</p>
 </div>
 {{- end}}
 <div class="sync-line">
-<span id="last-sync">{{if .LastSuccess.IsZero}}Not synced yet{{else}}Synced {{when .LastSuccess}}{{end}}</span>
-<button type="button" class="button button--text" hx-post="/sync" hx-target="#sync-status" hx-swap="outerHTML" hx-disabled-elt="this">Refresh</button>
+<span id="last-sync">{{if .LastSuccess.IsZero}}{{t "sync.never"}}{{else}}{{t "sync.done" (dayTime .LastSuccess)}}{{end}}</span>
+<button type="button" class="button button--text" hx-post="/sync" hx-target="#sync-status" hx-swap="outerHTML" hx-disabled-elt="this">{{t "sync.refresh"}}</button>
 </div>
 </section>
 {{- end}}

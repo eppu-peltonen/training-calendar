@@ -59,13 +59,15 @@ func styleOf(sport string) sportStyle {
 	return s
 }
 
-// sportsView is the per-sport breakdown of a period's totals, shown in a bottom sheet.
+// sportsView is the per-sport breakdown of a period's totals, shown in a bottom sheet. The
+// period is a week or a month: one of Week and Month is set.
 type sportsView struct {
-	Title  string
+	Week   *diary.Week
+	Month  *diary.Month
 	Sports []diary.SportTotals
 	Totals diary.Totals
 }
 
-func sportsViewOf(title string, list []diary.Activity) sportsView {
-	return sportsView{Title: title, Sports: diary.BySport(list), Totals: diary.Sum(list)}
+func sportsViewOf(list []diary.Activity) sportsView {
+	return sportsView{Sports: diary.BySport(list), Totals: diary.Sum(list)}
 }

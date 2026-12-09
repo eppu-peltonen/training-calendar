@@ -51,6 +51,29 @@ Go through these on the iPhone, and the mouse ones on a desktop browser.
       the same weekdays.
 - [ ] Moved, edited and copied plans are still there after closing and reopening the app.
 
+## Home screen install
+
+- [ ] In Safari, Share → Add to Home Screen offers the app's name and the bar-chart icon.
+- [ ] The app opens from the home screen icon full screen, with no Safari address or tool bar,
+      and the status bar's text is readable in both the light and the dark theme.
+- [ ] Logging in once inside the installed app is enough: after closing it, swiping it away
+      and reopening it from the icon the next day, it opens to this week without the login
+      page.
+- [ ] With the iPhone in airplane mode, the installed app shows Safari's offline page or the
+      server's error, never an old copy of a week, so no stale data shows as current.
+
+## Language and theme
+
+- [ ] Settings in the navigation bar switches between Suomi and English; the page reloads at
+      once in the new language, and the choice is still there after reopening the app.
+- [ ] In Finnish, distances have a decimal comma (10,50 km), dates read as in ma 30.11., and
+      times as in klo 07.00.
+- [ ] With the theme "Same as the system", switching the iPhone between light and dark
+      appearance switches the app too; Light and Dark keep their theme whatever the system
+      shows.
+- [ ] In the dark theme, cards, dialogs, the bottom sheet, chips and the navigation bar have no
+      light patches, and every text is readable.
+
 ## Everywhere
 
 - [ ] The navigation bar stays above the home indicator and covers no content at the bottom of

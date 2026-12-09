@@ -1,80 +1,88 @@
 package web
 
 import (
-	"fmt"
 	"html/template"
 	"math"
 	"time"
 
 	"training-calendar/internal/diary"
+	"training-calendar/internal/locale"
 )
 
-// formats are the template functions that write figures for people.
-var formats = template.FuncMap{
-	"hm":      hoursMinutes,
-	"km":      kilometres,
-	"kcal":    func(c float64) string { return fmt.Sprintf("%.0f", c) },
-	"when":    func(t time.Time) string { return t.Format("Mon 2 Jan 15:04") },
-	"whole":   func(f float64) string { return fmt.Sprintf("%.0f", f) },
-	"tenths":  func(f float64) string { return fmt.Sprintf("%.1f", f) },
-	"rate":    rate,
-	"dots":    dots,
-	"source":  effortSource,
-	"sport":   styleOf,
-	"week":    weekName,
-	"month":   monthName,
-	"synced":  func() string { return syncedEvent },
-	"planned": func() string { return plannedEvent },
+// dateFuncs are the template functions that write a date or time in each style.
+var dateFuncs = map[string]locale.Style{
+	"dayMonthYear":    locale.DayMonthYear,
+	"fullDate":        locale.FullDate,
+	"weekdayDayMonth": locale.WeekdayDayMonth,
+	"shortWeekday":    locale.ShortWeekday,
+	"shortDay":        locale.ShortDay,
+	"shortDayMonth":   locale.ShortDayMonth,
+	"dayTime":         locale.DayTime,
+	"dateTime":        locale.DateTime,
+	"clock":           locale.Clock,
+	"shortMonth":      locale.ShortMonth,
+}
+
+// funcsFor are the template functions that write words and figures for people, in the look's
+// language, and the look itself.
+func funcsFor(lk look) template.FuncMap {
+	l := lk.lang
+	funcs := template.FuncMap{
+		"t":       func(key string, args ...any) (string, error) { return msg(key, args...).in(l) },
+		"plural":  func(key string, n int, args ...any) (string, error) { return plural(key, n, args...).in(l) },
+		"say":     func(m message) (string, error) { return m.in(l) },
+		"lang":    l.Code,
+		"theme":   func() string { return themeAttr(lk.theme) },
+		"hm":      locale.HoursMinutes,
+		"km":      func(m float64) string { return kilometres(l, m) },
+		"kcal":    func(c float64) string { return l.Decimal(c, 0) },
+		"whole":   func(f float64) string { return l.Decimal(f, 0) },
+		"tenths":  func(f float64) string { return l.Decimal(f, 1) },
+		"rate":    func(a diary.Activity) string { return rate(l, a) },
+		"dots":    dots,
+		"source":  effortSource,
+		"sport":   styleOf,
+		"week":    func(w diary.Week) (string, error) { return weekName(l, w) },
+		"month":   func(m diary.Month) string { return l.Date(m.First(), locale.MonthYear) },
+		"synced":  func() string { return syncedEvent },
+		"planned": func() string { return plannedEvent },
+	}
+	for name, style := range dateFuncs {
+		funcs[name] = func(d locale.Day) string { return l.Date(d, style) }
+	}
+	return funcs
 }
 
 // weekName names a week by its first and last day.
-func weekName(w diary.Week) string {
-	return "Week " + w.Monday.Format("2 Jan") + " – " + w.Sunday().Format("2 Jan 2006")
+func weekName(l locale.Lang, w diary.Week) (string, error) {
+	return msg("week.name", l.Date(w.Monday, locale.DayMonth), l.Date(w.Sunday(), locale.DayMonthYear)).in(l)
 }
 
-// monthName names a month.
-func monthName(m diary.Month) string { return m.Format("January 2006") }
-
-// effortSource says what an effort mark comes from, or "" when the session has no mark.
-func effortSource(e diary.Effort) string {
-	switch e.Source {
-	case diary.EffortFromLoad:
-		return "from load against the 90-day average"
-	case diary.EffortFromAerobicEffect:
-		return "from aerobic training effect"
-	default:
-		return ""
+// effortSource says what an effort mark comes from; the template asks only of a mark that has
+// a source.
+func effortSource(e diary.Effort) message {
+	if e.Source == diary.EffortFromLoad {
+		return msg("effort.from-load")
 	}
-}
-
-// hoursMinutes writes a duration as h:mm, rounded to the minute.
-func hoursMinutes(d time.Duration) string {
-	m := int(d.Round(time.Minute) / time.Minute)
-	return fmt.Sprintf("%d:%02d", m/60, m%60)
-}
-
-// minutesSeconds writes a duration as m:ss, rounded to the second.
-func minutesSeconds(d time.Duration) string {
-	s := int(d.Round(time.Second) / time.Second)
-	return fmt.Sprintf("%d:%02d", s/60, s%60)
+	return msg("effort.from-aerobic-effect")
 }
 
 // kilometres writes metres as kilometres with two decimals.
-func kilometres(m float64) string {
-	return fmt.Sprintf("%.2f", math.Round(m/10)/100)
+func kilometres(l locale.Lang, m float64) string {
+	return l.Decimal(math.Round(m/10)/100, 2)
 }
 
 // rate writes the session's pace or speed, whichever its sport reads in, or "" when it has no
 // distance.
-func rate(a diary.Activity) string {
+func rate(l locale.Lang, a diary.Activity) string {
 	speed, ok := a.Speed()
 	if !ok {
 		return ""
 	}
 	if a.ShowsPace() {
-		return minutesSeconds(time.Duration(float64(time.Second)*1000/speed)) + " /km"
+		return locale.MinutesSeconds(time.Duration(float64(time.Second)*1000/speed)) + " /km"
 	}
-	return fmt.Sprintf("%.1f km/h", speed*3.6)
+	return l.Decimal(speed*3.6, 1) + " km/h"
 }
 
 // dots says for each of the mark's dots whether it is filled.

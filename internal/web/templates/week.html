@@ -1,50 +1,50 @@
-{{template "head" "Training calendar"}}
+{{template "head" (t "app.name")}}
 {{template "page-top" .}}
 {{template "week-period" .Period}}
 {{template "page-bottom" .}}
 {{- define "week-period"}}
 <div id="period" class="period" hx-get="/week/{{.Week.Monday}}" hx-trigger="{{synced}} from:body" hx-swap="outerHTML">
 <header class="top-app-bar period-bar">
-<a class="icon-button" href="/week/{{.Week.Prev.Monday}}" hx-get="/week/{{.Week.Prev.Monday}}"{{template "period-link"}} aria-label="Previous week">{{template "icon" "prev"}}</a>
+<a class="icon-button" href="/week/{{.Week.Prev.Monday}}" hx-get="/week/{{.Week.Prev.Monday}}"{{template "period-link"}} aria-label="{{t "week.prev"}}">{{template "icon" "prev"}}</a>
 <h1>{{week .Week}}</h1>
-<a class="icon-button" href="/week/{{.Week.Next.Monday}}" hx-get="/week/{{.Week.Next.Monday}}"{{template "period-link"}} aria-label="Next week">{{template "icon" "next"}}</a>
+<a class="icon-button" href="/week/{{.Week.Next.Monday}}" hx-get="/week/{{.Week.Next.Monday}}"{{template "period-link"}} aria-label="{{t "week.next"}}">{{template "icon" "next"}}</a>
 </header>
 <main>
-<ol class="day-strip" aria-label="Days of the week">
+<ol class="day-strip" aria-label="{{t "week.days"}}">
 {{- range .Days}}
 <li><a class="day-strip__day{{if .Today}} day-strip__day--today{{end}}" href="/day/{{.Date}}" data-drop-date="{{.Date}}">
-<span class="day-strip__name">{{.Date.Format "Mon"}}</span>
+<span class="day-strip__name">{{shortWeekday .Date}}</span>
 <span class="day-strip__date">{{.Date.Format "2"}}</span>
-{{- if .Trained}}<span class="day-strip__dot" role="img" aria-label="Trained"></span>{{else}}<span class="day-strip__dot day-strip__dot--off"></span>{{end}}
+{{- if .Trained}}<span class="day-strip__dot" role="img" aria-label="{{t "week.trained"}}"></span>{{else}}<span class="day-strip__dot day-strip__dot--off"></span>{{end}}
 </a></li>
 {{- end}}
 </ol>
 {{template "totals-card" .Totals}}
-<div class="period-actions"><button type="button" class="button button--tonal" hx-get="/week/{{.Week.Monday}}/sports" hx-target="#sheet" hx-swap="innerHTML">By sport</button></div>
-<h2 class="section-title">Time in heart rate zones</h2>
+<div class="period-actions"><button type="button" class="button button--tonal" hx-get="/week/{{.Week.Monday}}/sports" hx-target="#sheet" hx-swap="innerHTML">{{t "sports.open"}}</button></div>
+<h2 class="section-title">{{t "zones.title"}}</h2>
 {{template "zone-bars" .Zones}}
-<h2 class="section-title">Sessions</h2>
+<h2 class="section-title">{{t "sessions.title"}}</h2>
 {{- if .Activities}}
 <ul class="list">
 {{- range .Activities}}
 <li class="list-item">
-<a class="list-item__leading" href="/day/{{.LocalDate}}">{{.LocalDate.Format "Mon 2"}}</a>
+<a class="list-item__leading" href="/day/{{.LocalDate}}">{{shortDay .LocalDate}}</a>
 <div class="list-item__content">
 <a class="list-item__headline list-item__link" href="/activity/{{.ID}}">{{.Name}}</a>
 <div class="list-item__supporting">{{if .Excluded}}{{template "excluded-chip"}} {{end}}{{.Sport}} · {{hm .Duration}}{{if .Distance}} · {{km .Distance}} km{{end}} · {{kcal .Calories}} kcal</div>
 </div>
-<div class="list-item__trailing">{{.Start.Format "15:04"}}</div>
+<div class="list-item__trailing">{{clock .Start}}</div>
 </li>
 {{- end}}
 </ul>
 {{- else}}
-<p class="empty">No sessions this week.</p>
+<p class="empty">{{t "week.no-sessions"}}</p>
 {{- end}}
-<h2 class="section-title">Planned</h2>
+<h2 class="section-title">{{t "plans.title"}}</h2>
 {{template "plan-list" .Plans}}
 <div class="period-actions">
-<button type="button" class="button button--text" hx-get="/week/{{.Week.Monday}}/copy" hx-target="#dialog">Copy plans to another week</button>
-<button type="button" class="button button--tonal" hx-get="/plan/new?date={{.PlanDate}}" hx-target="#dialog">Plan a session</button>
+<button type="button" class="button button--text" hx-get="/week/{{.Week.Monday}}/copy" hx-target="#dialog">{{t "copy.open-dialog"}}</button>
+<button type="button" class="button button--tonal" hx-get="/plan/new?date={{.PlanDate}}" hx-target="#dialog">{{t "plan.add"}}</button>
 </div>
 <div hidden hx-get="/week/{{.Week.Monday}}" hx-trigger="{{planned}} from:body" hx-target="#period" hx-swap="outerHTML"></div>
 </main>

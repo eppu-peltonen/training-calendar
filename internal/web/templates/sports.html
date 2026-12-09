@@ -1,9 +1,9 @@
 {{- define "sports-sheet"}}
 <dialog class="sheet" open aria-labelledby="sheet-title">
-<form method="dialog" class="sheet__scrim"><button class="sheet__scrim-button" aria-label="Close"></button></form>
+<form method="dialog" class="sheet__scrim"><button class="sheet__scrim-button" aria-label="{{t "close"}}"></button></form>
 <section class="sheet__surface">
 <span class="sheet__handle" aria-hidden="true"></span>
-<h2 class="sheet__title" id="sheet-title">By sport · {{.Title}}</h2>
+<h2 class="sheet__title" id="sheet-title">{{t "sports.title" (or (and .Week (week .Week)) (month .Month))}}</h2>
 {{- if .Sports}}
 <ul class="list sheet__list">
 {{- range .Sports}}
@@ -17,10 +17,10 @@
 {{- end}}
 </ul>
 {{- else}}
-<p class="empty">No sessions.</p>
+<p class="empty">{{t "sports.none"}}</p>
 {{- end}}
-<p class="sheet__total" id="sports-total">All sports: {{template "totals-line" .Totals}}</p>
-<form method="dialog" class="sheet__actions"><button class="button button--text">Close</button></form>
+<p class="sheet__total" id="sports-total">{{t "sports.all"}} {{template "totals-line" .Totals}}</p>
+<form method="dialog" class="sheet__actions"><button class="button button--text">{{t "close"}}</button></form>
 </section>
 </dialog>
 {{- end}}

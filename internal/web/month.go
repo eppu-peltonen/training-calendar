@@ -40,12 +40,12 @@ func (a *app) monthPage(w http.ResponseWriter, r *http.Request) {
 	// The effort marks of the first week's sessions need the 90 days before them.
 	history, err := a.Store.ActivitiesBetween(r.Context(), diary.EffortHistoryFrom(from), to)
 	if err != nil {
-		failed(w, "read the month "+m.String(), err)
+		failed(w, r, "read the month "+m.String(), err)
 		return
 	}
 	plans, err := a.Store.PlansBetween(r.Context(), from, to)
 	if err != nil {
-		failed(w, "read the plans of the month "+m.String(), err)
+		failed(w, r, "read the plans of the month "+m.String(), err)
 		return
 	}
 	a.showPeriod(w, r, toMonth, monthViewOf(m, a.Clock.Today(), history, plans))
@@ -86,8 +86,10 @@ func (a *app) monthSports(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := a.Store.ActivitiesBetween(r.Context(), m.First(), m.Last())
 	if err != nil {
-		failed(w, "read the month "+m.String(), err)
+		failed(w, r, "read the month "+m.String(), err)
 		return
 	}
-	render(w, http.StatusOK, "sports-sheet", sportsViewOf(monthName(m), list))
+	view := sportsViewOf(list)
+	view.Month = &m
+	render(w, r, http.StatusOK, "sports-sheet", view)
 }

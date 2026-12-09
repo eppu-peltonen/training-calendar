@@ -1,5 +1,7 @@
-// Package web serves the training diary as server-rendered HTML for htmx. Every page and
-// fragment except the login page and static files needs a login.
+// Package web serves the training diary as server-rendered HTML for htmx, in Finnish or
+// English and a light or dark theme as the user's settings say. Every page and fragment needs
+// a login, except the login page, the static files and what installs the app on a phone's
+// home screen.
 package web
 
 import (
@@ -24,7 +26,14 @@ var templateFiles embed.FS
 //go:embed static
 var staticFiles embed.FS
 
-var pages = template.Must(template.New("").Funcs(formats).ParseFS(templateFiles, "templates/*.html"))
+// pages are the templates written for each look, whose functions write in its language.
+var pages = func() map[look]*template.Template {
+	sets := make(map[look]*template.Template)
+	for _, lk := range looks() {
+		sets[lk] = template.Must(template.New("").Funcs(funcsFor(lk)).ParseFS(templateFiles, "templates/*.html"))
+	}
+	return sets
+}()
 
 // Config is what the app needs.
 type Config struct {
@@ -70,9 +79,12 @@ func New(cfg Config) http.Handler {
 	private.HandleFunc("POST /plan/{id}/delete", a.deletePlan)
 	private.HandleFunc("GET /week/{date}/copy", a.copyWeekDialog)
 	private.HandleFunc("POST /week/{date}/copy", a.copyWeek)
+	private.HandleFunc("GET /settings", a.settingsPage)
+	private.HandleFunc("POST /settings", saveSettings)
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
+	handleInstall(mux, static)
 	mux.HandleFunc("GET /login", a.loginPage)
 	mux.HandleFunc("POST /login", a.login)
 	mux.Handle("/", a.requireLogin(private))
@@ -90,16 +102,26 @@ func (a *app) health(ctx context.Context) (garminsync.Health, error) {
 	return h, nil
 }
 
-func render(w http.ResponseWriter, status int, name string, data any) {
+// destinations is what the navigation bar needs to lead to the views: the period each opens
+// to, and which of them is open.
+func (a *app) destinations(at destination) navBar {
+	today := a.Clock.Today()
+	return navBar{At: at, ThisMonth: diary.MonthOf(today), ThisYear: diary.YearOf(today)}
+}
+
+// render answers with the template name written in the look the request asks for.
+func render(w http.ResponseWriter, r *http.Request, status int, name string, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Add("Vary", "Cookie, Accept-Language")
 	w.WriteHeader(status)
-	if err := pages.ExecuteTemplate(w, name, data); err != nil {
+	if err := pages[lookOf(r)].ExecuteTemplate(w, name, data); err != nil {
 		slog.Error("render a page", "template", name, "err", err)
 	}
 }
 
-// failed answers a request whose data could not be read or written, logging why.
-func failed(w http.ResponseWriter, what string, err error) {
+// failed answers a request whose data could not be read or written, logging what it could
+// not do and why.
+func failed(w http.ResponseWriter, r *http.Request, what string, err error) {
 	slog.Error(what, "err", err)
-	http.Error(w, "Could not "+what+". Check the server log.", http.StatusInternalServerError)
+	refuse(w, r, http.StatusInternalServerError, msg("error.data"))
 }

@@ -1,7 +1,6 @@
 package web
 
 import (
-	"fmt"
 	"math"
 	"net/http"
 	"strconv"
@@ -62,47 +61,47 @@ func fieldsOfPlan(p diary.Plan) planFields {
 
 // plan reads the plan the fields describe, all but its date; problems say what to fix when
 // they don't describe one.
-func (f planFields) plan() (p diary.Plan, problems []string) {
+func (f planFields) plan() (p diary.Plan, problems []message) {
 	p.Sport = sportKey(f.Sport)
 	switch n := utf8.RuneCountInString(p.Sport); {
 	case n == 0:
-		problems = append(problems, "Choose a sport, such as running.")
+		problems = append(problems, msg("plan.problem-no-sport"))
 	case n > maxSport:
-		problems = append(problems, fmt.Sprintf("Shorten the sport to %d characters.", maxSport))
+		problems = append(problems, msg("plan.problem-long-sport", maxSport))
 	}
 	p.Title = f.Title
 	switch n := utf8.RuneCountInString(p.Title); {
 	case n == 0:
-		problems = append(problems, "Write a title.")
+		problems = append(problems, msg("plan.problem-no-title"))
 	case n > maxTitle:
-		problems = append(problems, fmt.Sprintf("Shorten the title to %d characters.", maxTitle))
+		problems = append(problems, msg("plan.problem-long-title", maxTitle))
 	}
 	minutes, err := strconv.Atoi(f.Minutes)
 	if err != nil || minutes < 1 || minutes > maxPlanMinute {
-		problems = append(problems, fmt.Sprintf("Write the planned duration in whole minutes, from 1 to %d.", maxPlanMinute))
+		problems = append(problems, msg("plan.problem-minutes", maxPlanMinute))
 	}
 	p.Duration = time.Duration(minutes) * time.Minute
 	if f.Kilometres != "" {
 		// A Finnish keyboard writes a decimal comma.
 		km, err := strconv.ParseFloat(strings.ReplaceAll(f.Kilometres, ",", "."), 64)
 		if err != nil || math.IsNaN(km) || km < 0 || km > maxPlanKm {
-			problems = append(problems, fmt.Sprintf("Write the distance in kilometres, as in 10 or 10.5, up to %d, or leave it empty.", maxPlanKm))
+			problems = append(problems, msg("plan.problem-km", maxPlanKm))
 		}
 		p.Distance = km * 1000
 	}
 	p.Notes = f.Notes
 	if n := utf8.RuneCountInString(p.Notes); n > maxNote {
-		problems = append(problems, fmt.Sprintf("The notes have %d characters; shorten them to %d.", n, maxNote))
+		problems = append(problems, msg("plan.problem-long-notes", n, maxNote))
 	}
 	return p, problems
 }
 
 // newPlan reads a new plan, its date included.
-func (f planFields) newPlan() (diary.Plan, []string) {
+func (f planFields) newPlan() (diary.Plan, []message) {
 	p, problems := f.plan()
 	date, err := diary.ParseDate(f.Date)
 	if err != nil {
-		problems = append([]string{"Pick the date of the plan."}, problems...)
+		problems = append([]message{msg("plan.problem-no-date")}, problems...)
 	}
 	p.Date = date
 	return p, problems

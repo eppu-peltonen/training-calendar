@@ -25,12 +25,12 @@ type yearMonth struct {
 func (a *app) yearPage(w http.ResponseWriter, r *http.Request) {
 	y, err := diary.ParseYear(r.PathValue("year"))
 	if err != nil {
-		http.Error(w, "No such year. Write it as YYYY, as in /year/2026.", http.StatusNotFound)
+		refuse(w, r, http.StatusNotFound, msg("error.no-year"))
 		return
 	}
 	list, err := a.Store.ActivitiesBetween(r.Context(), y.First(), y.Last())
 	if err != nil {
-		failed(w, "read the year "+y.String(), err)
+		failed(w, r, "read the year "+y.String(), err)
 		return
 	}
 	a.showPeriod(w, r, toYear, yearViewOf(y, a.Clock.Today(), list))
