@@ -15,3 +15,5 @@ go test ./...
 golangci-lint run
 golangci-lint fmt --diff
 ```
+
+`golangci-lint run` holds the function budgets: `funlen` for lines and statements, `gocognit` and `gocyclo` for complexity, with the thresholds in `.golangci.yml`. A function that goes over gets split, not a `//nolint` or a higher threshold.
