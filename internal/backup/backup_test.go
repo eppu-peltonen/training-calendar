@@ -43,6 +43,32 @@ func TestDailySnapshotsKeepTheNewestThirty(t *testing.T) {
 	}
 }
 
+func TestHalfWrittenSnapshotLeftByACrashIsRemoved(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	db, err := store.Open(ctx, filepath.Join(root, "app.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	dir := filepath.Join(root, "snapshots")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "training-calendar-20261207T030000Z.db.partial"), []byte("half"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := backup.SnapshotIfDue(ctx, db, dir, time.Date(2026, time.December, 8, 3, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+
+	names := list(t, dir)
+	if len(names) != 1 || filepath.Ext(names[0]) != ".db" {
+		t.Errorf("snapshot directory holds %v, want exactly one .db snapshot and no .partial file", names)
+	}
+}
+
 func TestSnapshotRestoresTheData(t *testing.T) {
 	ctx := context.Background()
 	root := t.TempDir()

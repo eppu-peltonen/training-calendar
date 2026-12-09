@@ -20,7 +20,9 @@ const (
 
 	prefix = "training-calendar-"
 	suffix = ".db"
-	layout = "20060102T150405Z" // UTC; names sort in time order
+	// partial marks a snapshot still being written.
+	partial = ".partial"
+	layout  = "20060102T150405Z" // UTC; names sort in time order
 )
 
 // SnapshotIfDue writes a snapshot of db into dir unless one was taken on now's UTC date, then
@@ -37,19 +39,43 @@ func SnapshotIfDue(ctx context.Context, db *store.Store, dir string, now time.Ti
 	if !due(taken, now) {
 		return nil
 	}
+	if err := removePartials(dir); err != nil {
+		return err
+	}
 	name := prefix + now.UTC().Format(layout) + suffix
 	// Written under another name first, so that a crash cannot leave half a snapshot that
 	// looks whole.
 	path := filepath.Join(dir, name)
-	if err := db.SnapshotTo(ctx, path+".partial"); err != nil {
+	if err := db.SnapshotTo(ctx, path+partial); err != nil {
+		if rerr := os.Remove(path + partial); rerr != nil && !errors.Is(rerr, os.ErrNotExist) {
+			return errors.Join(err, fmt.Errorf("remove the failed snapshot: %w", rerr))
+		}
 		return err
 	}
-	if err := os.Rename(path+".partial", path); err != nil {
+	if err := os.Rename(path+partial, path); err != nil {
 		return fmt.Errorf("name the snapshot: %w", err)
 	}
 	var errs []error
 	for _, old := range expired(append(taken, name)) {
 		errs = append(errs, os.Remove(filepath.Join(dir, old)))
+	}
+	return errors.Join(errs...)
+}
+
+// removePartials deletes snapshots left half written in dir by a crash. A finished snapshot
+// is renamed in one step, so none of them is a whole one.
+func removePartials(dir string) error {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return fmt.Errorf("list snapshots: %w", err)
+	}
+	var errs []error
+	for _, e := range entries {
+		if n := e.Name(); strings.HasPrefix(n, prefix) && strings.HasSuffix(n, partial) && e.Type().IsRegular() {
+			if err := os.Remove(filepath.Join(dir, n)); err != nil && !errors.Is(err, os.ErrNotExist) {
+				errs = append(errs, fmt.Errorf("remove a half-written snapshot: %w", err))
+			}
+		}
 	}
 	return errors.Join(errs...)
 }
