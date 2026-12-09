@@ -44,6 +44,42 @@ it, and ports 80 and 443 open in the provider's firewall.
 
 To update, copy the new binary over the old one and run `systemctl restart training-calendar`.
 
+## Behind a reverse proxy
+
+When another web server on the machine already owns ports 80 and 443, leave `DOMAIN` unset,
+set `ADDR=127.0.0.1:<port>` and let that server terminate TLS and forward to the app. For
+Caddy:
+
+```
+calendar.example.org {
+	reverse_proxy 127.0.0.1:<port>
+}
+```
+
+The app trusts `X-Forwarded-Proto` and `X-Forwarded-For` only from a loopback address, so
+it marks its cookies Secure and limits login attempts per client, not per proxy. It takes
+the client from the last `X-Forwarded-For` entry, the one the proxy wrote.
+
+If a CDN such as Cloudflare sits in front of the proxy, the proxy sees the CDN's addresses.
+Tell the proxy to trust the CDN's address ranges and read the client from the CDN's header,
+and pass that client on, so the login limit counts real clients. For Caddy, in the global
+options block and the site:
+
+```
+{
+	servers {
+		trusted_proxies static <the CDN's published IP ranges>
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+calendar.example.org {
+	reverse_proxy 127.0.0.1:<port> {
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+```
+
 ## When the Garmin key expires
 
 From 14 days before the date in `GARMIN_KEY_EXPIRES`, the app shows a warning. Create a new
