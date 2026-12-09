@@ -112,6 +112,12 @@ func (a testApp) get(t *testing.T, path string) string {
 // syncNow presses the refresh button, logged in, and returns the htmx fragment.
 func (a testApp) syncNow(t *testing.T) string {
 	t.Helper()
+	return a.syncAnswer(t).Body.String()
+}
+
+// syncAnswer presses the refresh button, logged in, and returns the whole answer.
+func (a testApp) syncAnswer(t *testing.T) *httptest.ResponseRecorder {
+	t.Helper()
 	session := a.logIn(t)
 	req := httptest.NewRequest(http.MethodPost, "/sync", nil)
 	req.AddCookie(session)
@@ -120,6 +126,19 @@ func (a testApp) syncNow(t *testing.T) string {
 	rec := a.do(req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("POST /sync: status %d: %s", rec.Code, rec.Body)
+	}
+	return rec
+}
+
+// fragment fetches path logged in, as htmx does when it swaps a part of the page.
+func (a testApp) fragment(t *testing.T, path string) string {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	req.AddCookie(a.logIn(t))
+	req.Header.Set("HX-Request", "true")
+	rec := a.do(req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("htmx GET %s: status %d", path, rec.Code)
 	}
 	return rec.Body.String()
 }
@@ -288,12 +307,17 @@ func TestOpeningTheAppSyncsAndShowsANewWorkout(t *testing.T) {
 		"startTimeLocal": "2026-12-03 07:00:00", "startTimeGMT": "2026-12-03 05:00:00",
 		"activityType": {"typeKey": "skating_ws"}, "distance": 10000.0, "duration": 3600.0, "calories": 600.0}`))
 
-	body := app.syncNow(t) // what the load trigger asks for
+	rec := app.syncAnswer(t) // what the load trigger asks for
 
-	if !strings.Contains(body, `hx-swap-oob="innerHTML:#week"`) || !strings.Contains(body, "Fresh Classic Skiing") {
-		t.Errorf("the sync answer does not bring the new workout into the week:\n%s", body)
+	// The answer fires the event the week on the page reloads itself on.
+	reload := `hx-get="/week/2026-11-30" hx-trigger="synced from:body"`
+	if rec.Header().Get("HX-Trigger") != "synced" || !strings.Contains(page, reload) {
+		t.Errorf("the sync answer fires %q and the page lacks %q:\n%s", rec.Header().Get("HX-Trigger"), reload, page)
 	}
-	if !strings.Contains(body, "Synced Thu 3 Dec 12:00") || strings.Contains(body, `id="sync-failure"`) {
+	if body := app.fragment(t, "/week/2026-11-30"); !strings.Contains(body, "Fresh Classic Skiing") {
+		t.Errorf("the reloaded week lacks the new workout:\n%s", body)
+	}
+	if body := rec.Body.String(); !strings.Contains(body, "Synced Thu 3 Dec 12:00") || strings.Contains(body, `id="sync-failure"`) {
 		t.Errorf("the status does not show the sync:\n%s", body)
 	}
 }

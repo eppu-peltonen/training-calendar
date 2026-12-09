@@ -1,24 +1,28 @@
 {{template "head" "Training calendar"}}
-<body hx-headers='{"X-CSRF-Token": "{{.CSRF}}"}'>
-<header class="top-app-bar">
-<h1>Week {{.Week.Monday.Format "2 Jan"}} – {{.Week.Sunday.Format "2 Jan 2006"}}</h1>
+{{template "page-top" .}}
+{{template "week-period" .Period}}
+{{template "page-bottom" .}}
+{{- define "week-period"}}
+<div id="period" class="period" hx-get="/week/{{.Week.Monday}}" hx-trigger="{{synced}} from:body" hx-swap="outerHTML">
+<header class="top-app-bar period-bar">
+<a class="icon-button" href="/week/{{.Week.Prev.Monday}}" hx-get="/week/{{.Week.Prev.Monday}}"{{template "period-link"}} aria-label="Previous week">{{template "icon" "prev"}}</a>
+<h1>{{week .Week}}</h1>
+<a class="icon-button" href="/week/{{.Week.Next.Monday}}" hx-get="/week/{{.Week.Next.Monday}}"{{template "period-link"}} aria-label="Next week">{{template "icon" "next"}}</a>
 </header>
-{{template "sync-status" .Health}}
-<div hx-post="/sync" hx-trigger="load" hx-target="#sync-status" hx-swap="outerHTML"></div>
-<main id="week">
-{{template "week-body" .}}
-</main>
-</body>
-</html>
-{{- define "week-body"}}
-<section class="card" aria-label="Week totals">
-<dl class="totals">
-<div><dt>Sessions</dt><dd id="total-sessions">{{.Totals.Sessions}}</dd></div>
-<div><dt>Duration</dt><dd id="total-duration">{{hm .Totals.Duration}}</dd></div>
-<div><dt>Distance</dt><dd id="total-distance">{{km .Totals.Distance}} km</dd></div>
-<div><dt>Calories</dt><dd id="total-calories">{{kcal .Totals.Calories}} kcal</dd></div>
-</dl>
-</section>
+<main>
+<ol class="day-strip" aria-label="Days of the week">
+{{- range .Days}}
+<li><a class="day-strip__day{{if .Today}} day-strip__day--today{{end}}" href="/day/{{.Date}}">
+<span class="day-strip__name">{{.Date.Format "Mon"}}</span>
+<span class="day-strip__date">{{.Date.Format "2"}}</span>
+{{- if .Trained}}<span class="day-strip__dot" role="img" aria-label="Trained"></span>{{else}}<span class="day-strip__dot day-strip__dot--off"></span>{{end}}
+</a></li>
+{{- end}}
+</ol>
+{{template "totals-card" .Totals}}
+<div class="period-actions"><button type="button" class="button button--tonal" hx-get="/week/{{.Week.Monday}}/sports" hx-target="#sheet" hx-swap="innerHTML">By sport</button></div>
+<h2 class="section-title">Time in heart rate zones</h2>
+{{template "zone-bars" .Zones}}
 <h2 class="section-title">Sessions</h2>
 {{- if .Activities}}
 <ul class="list">
@@ -36,10 +40,6 @@
 {{- else}}
 <p class="empty">No sessions this week.</p>
 {{- end}}
-{{- end}}
-{{- define "synced"}}
-{{template "sync-status" .Health}}
-<div hx-swap-oob="innerHTML:#week">
-{{template "week-body" .}}
+</main>
 </div>
 {{- end}}

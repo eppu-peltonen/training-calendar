@@ -20,7 +20,19 @@ var formats = template.FuncMap{
 	"rate":   rate,
 	"dots":   dots,
 	"source": effortSource,
+	"sport":  styleOf,
+	"week":   weekName,
+	"month":  monthName,
+	"synced": func() string { return syncedEvent },
 }
+
+// weekName names a week by its first and last day.
+func weekName(w diary.Week) string {
+	return "Week " + w.Monday.Format("2 Jan") + " – " + w.Sunday().Format("2 Jan 2006")
+}
+
+// monthName names a month.
+func monthName(m diary.Month) string { return m.Format("January 2006") }
 
 // effortSource says what an effort mark comes from, or "" when the session has no mark.
 func effortSource(e diary.Effort) string {

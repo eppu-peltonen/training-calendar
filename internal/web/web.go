@@ -50,7 +50,11 @@ func New(cfg Config) http.Handler {
 	}
 	a := &app{Config: cfg, limiter: auth.NewLimiter()}
 	private := http.NewServeMux()
-	private.HandleFunc("GET /{$}", a.weekPage)
+	private.HandleFunc("GET /{$}", a.thisWeekPage)
+	private.HandleFunc("GET /week/{date}", a.weekPage)
+	private.HandleFunc("GET /week/{date}/sports", a.weekSports)
+	private.HandleFunc("GET /month/{month}", a.monthPage)
+	private.HandleFunc("GET /month/{month}/sports", a.monthSports)
 	private.HandleFunc("POST /sync", a.sync)
 	private.HandleFunc("GET /day/{date}", a.dayPage)
 	private.HandleFunc("GET /activity/{id}", a.sessionPage)
@@ -65,44 +69,15 @@ func New(cfg Config) http.Handler {
 	return mux
 }
 
-type weekView struct {
-	Week       diary.Week
-	Activities []diary.Activity
-	Totals     diary.Totals
-	Health     garminsync.Health
-	CSRF       string
-}
-
-func (a *app) weekPage(w http.ResponseWriter, r *http.Request) {
-	a.renderWeek(w, r, "week.html")
-}
-
-// renderWeek renders this week with template name, which is the whole page or a fragment.
-func (a *app) renderWeek(w http.ResponseWriter, r *http.Request, name string) {
-	view, err := a.thisWeek(r.Context())
-	if err != nil {
-		slog.Error("read this week", "err", err)
-		http.Error(w, "Could not read the training data. Check the server log.", http.StatusInternalServerError)
-		return
-	}
-	view.CSRF = tokenOf(r.Context()).CSRF()
-	render(w, http.StatusOK, name, view)
-}
-
-func (a *app) thisWeek(ctx context.Context) (weekView, error) {
-	today := a.Clock.Today()
-	week := diary.WeekOf(today)
-	list, err := a.Store.ActivitiesBetween(ctx, week.Monday, week.Sunday())
-	if err != nil {
-		return weekView{}, fmt.Errorf("read the activities of the week of %s: %w", week.Monday, err)
-	}
+// health decides what to tell the user about syncing, with its times where the user lives.
+func (a *app) health(ctx context.Context) (garminsync.Health, error) {
 	st, err := a.Store.SyncState(ctx)
 	if err != nil {
-		return weekView{}, err
+		return garminsync.Health{}, fmt.Errorf("read the sync state: %w", err)
 	}
-	h := garminsync.HealthOf(st, today)
+	h := garminsync.HealthOf(st, a.Clock.Today())
 	h.LastSuccess, h.FailedAt = h.LastSuccess.In(a.Clock.Home), h.FailedAt.In(a.Clock.Home)
-	return weekView{Week: week, Activities: list, Totals: diary.Sum(list), Health: h}, nil
+	return h, nil
 }
 
 func render(w http.ResponseWriter, status int, name string, data any) {

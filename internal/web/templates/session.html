@@ -25,16 +25,7 @@
 {{- end}}
 <h2 class="section-title">Time in heart rate zones</h2>
 {{- if .Zones}}
-<ul class="list zones" id="zones">
-{{- range .Zones}}
-<li class="zone">
-<span class="zone__name">Zone {{.Zone}}</span>
-<span class="zone__limits">{{.Limits}}</span>
-<span class="zone__bar"><span class="zone__fill" style="width: {{.Percent}}%"></span></span>
-<span class="zone__time" id="zone-{{.Zone}}">{{hm .Time}}</span>
-</li>
-{{- end}}
-</ul>
+{{template "zone-bars" .Zones}}
 {{- else}}
 <p class="empty" id="zones">{{template "missing"}}: Garmin recorded no time in heart rate zones for this session.</p>
 {{- end}}
