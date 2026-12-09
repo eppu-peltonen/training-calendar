@@ -26,6 +26,10 @@ or the stylesheet.
 - [ ] The arrows move to the year before and after without reloading the page, and Back returns
       to the year shown before.
 - [ ] Tapping a month opens its month view; a month's "By sport" opens its sheet.
+- [ ] On a desktop browser and with the iPhone turned sideways (600 px wide or more), the
+      destinations stand in a rail at the left instead of the bar at the bottom, and no content
+      hides behind it. From 1200 px the week shows the zones at the left and the sessions and
+      plans at the right, under the day strip and the totals.
 
 ## Planned sessions
 

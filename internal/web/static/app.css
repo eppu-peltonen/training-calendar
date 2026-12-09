@@ -721,8 +721,27 @@ a.list-item__leading {
 }
 
 .period--wide .top-app-bar,
-.period--wide main {
+.period--wide main,
+body:has(.period--wide) .sync-status {
   max-width: 72rem;
+}
+
+/* The week in two columns on a large screen (from 1200 px): under the day strip and the
+ * totals, the zones at the left and the sessions and plans at the right. On a smaller screen they stack. */
+
+@media (min-width: 1200px) {
+  .period--week .top-app-bar,
+  .period--week main,
+  body:has(.period--week) .sync-status {
+    max-width: 72rem;
+  }
+
+  .week-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 2rem;
+    align-items: start;
+  }
 }
 
 .period-actions {
@@ -1113,6 +1132,36 @@ body:has(.nav-bar) {
 
 .nav-bar__label {
   font: var(--md-sys-typescale-label-medium);
+}
+
+/* Navigation rail: from 600 px wide (M3's medium and expanded windows) the same destinations
+ * stand in an 80 px column at the left, from the top, and the content moves over for it. */
+
+@media (min-width: 600px) {
+  body:has(.nav-bar) {
+    padding-bottom: 0;
+    padding-left: calc(80px + env(safe-area-inset-left));
+  }
+
+  .nav-bar {
+    inset: 0 auto 0 0;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 12px;
+    width: calc(80px + env(safe-area-inset-left));
+    height: auto;
+    padding: 44px 0 0 env(safe-area-inset-left);
+    background: var(--md-sys-color-surface);
+  }
+
+  .nav-bar__item {
+    flex: none;
+    width: 80px;
+  }
+
+  .nav-bar__indicator {
+    width: 56px;
+  }
 }
 
 /* Settings: each setting a list of radio buttons, M3's radio button in a one-line list item */

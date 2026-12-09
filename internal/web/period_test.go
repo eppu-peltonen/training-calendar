@@ -224,3 +224,35 @@ func TestMonthGridTurnsIntoDotsOnAPhone(t *testing.T) {
 		}
 	}
 }
+
+func TestWideScreensGetARailAndTheWeekInTwoColumns(t *testing.T) {
+	app := syncedApp(t, diary.NewDate(2026, time.December, 8))
+	css := app.get(t, "/static/app.css")
+
+	// Phone first: the bar at the bottom; from 600 px a rail at the left; from 1200 px the week
+	// splits into two columns.
+	phone, wide, ok := strings.Cut(css, "@media (min-width: 600px) {\n  body:has(.nav-bar) {")
+	if !ok {
+		t.Fatal("the stylesheet lacks the navigation rail's media query")
+	}
+	if !strings.Contains(phone, ".nav-bar {\n  position: fixed;\n  inset: auto 0 0;") {
+		t.Error("the phone layout lacks the navigation bar at the bottom")
+	}
+	for _, want := range []string{"padding-left: calc(80px + env(safe-area-inset-left));", "inset: 0 auto 0 0;\n    flex-direction: column;"} {
+		if !strings.Contains(wide, want) {
+			t.Errorf("the rail lacks %q", want)
+		}
+	}
+	_, large, ok := strings.Cut(css, "@media (min-width: 1200px) {\n  .period--week")
+	if !ok || !strings.Contains(large, ".week-columns {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));") {
+		t.Error("the stylesheet lacks the week's two columns from 1200 px")
+	}
+
+	week := app.get(t, "/week/2026-11-30")
+	wantAll(t, "the week page", week, `class="period period--week"`, `<div class="week-columns">`)
+	zones, sessions := strings.Index(week, `id="zones"`), strings.Index(week, "Helsinki Running")
+	second := strings.LastIndex(week[:sessions], `<div class="week-column">`)
+	if zones < 0 || sessions < 0 || second < zones {
+		t.Error("the zones and the sessions are not in separate columns")
+	}
+}
