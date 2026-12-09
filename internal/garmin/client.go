@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -69,32 +70,24 @@ func (c *Client) accessToken(ctx context.Context) (string, error) {
 	return token, nil
 }
 
-type tokenRequest struct {
-	APIKey string `json:"apiKey"`
-}
-
-type tokenResponse struct {
-	AccessToken string `json:"accessToken"`
-}
-
+// exchangeKey trades the key for an access token. Garmin wants the key in an
+// "Authorization: ApiKey <key>" header and answers with the token itself as plain text.
 func (c *Client) exchangeKey(ctx context.Context) (string, error) {
-	body, err := json.Marshal(tokenRequest{APIKey: c.cfg.Key})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.cfg.BaseURL+tokenPath, nil)
 	if err != nil {
 		return "", err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.cfg.BaseURL+tokenPath, bytes.NewReader(body))
+	req.Header.Set("Authorization", "ApiKey "+c.cfg.Key)
+	req.Header.Set("Accept", "*/*")
+	body, err := c.send(req)
 	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	var tok tokenResponse
-	if err := c.do(req, &tok); err != nil {
 		return "", fmt.Errorf("exchange the Garmin key for a token (check that GARMIN_API_KEY is current in Garmin Connect's settings): %w", err)
 	}
-	if tok.AccessToken == "" {
+	token := string(bytes.TrimSpace(body))
+	if token == "" || strings.ContainsAny(token, " \t\r\n") {
 		return "", errors.New("garmin answered the token request without a token; check the key in Garmin Connect's settings")
 	}
-	return tok.AccessToken, nil
+	return token, nil
 }
 
 // get fetches path with the access token and decodes the JSON answer into out.
@@ -113,17 +106,33 @@ func (c *Client) get(ctx context.Context, path string, out any) error {
 
 func (c *Client) do(req *http.Request, out any) error {
 	req.Header.Set("Accept", "application/json")
+	body, err := c.send(req)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(body, out); err != nil {
+		return fmt.Errorf("%s %s: read Garmin's answer: %w", req.Method, req.URL.Path, err)
+	}
+	return nil
+}
+
+// maxAnswer caps how much of one answer is read; Garmin's largest answers are well under it.
+const maxAnswer = 64 << 20
+
+// send makes the request and returns the body of a 200 answer.
+func (c *Client) send(req *http.Request) ([]byte, error) {
 	resp, err := c.cfg.HTTP.Do(req)
 	if err != nil {
-		return fmt.Errorf("%s %s: %w", req.Method, req.URL.Path, err)
+		return nil, fmt.Errorf("%s %s: %w", req.Method, req.URL.Path, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		snippet, _ := io.ReadAll(io.LimitReader(resp.Body, 200))
-		return fmt.Errorf("%s %s: Garmin answered %s: %s", req.Method, req.URL.Path, resp.Status, bytes.TrimSpace(snippet))
+		return nil, fmt.Errorf("%s %s: Garmin answered %s: %s", req.Method, req.URL.Path, resp.Status, bytes.TrimSpace(snippet))
 	}
-	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
-		return fmt.Errorf("%s %s: read Garmin's answer: %w", req.Method, req.URL.Path, err)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswer))
+	if err != nil {
+		return nil, fmt.Errorf("%s %s: read Garmin's answer: %w", req.Method, req.URL.Path, err)
 	}
-	return nil
+	return body, nil
 }

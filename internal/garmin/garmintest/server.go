@@ -160,14 +160,21 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.tokenRequests++
 	s.mu.Unlock()
-	var req struct {
-		APIKey string `json:"apiKey"`
+	// Like Garmin: the key comes in the Authorization header, and the token goes back as plain
+	// text. A request without the header gets Garmin's own 400 answer.
+	auth := r.Header.Get("Authorization")
+	if auth == "" {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"error":"Authentication missing","status":400}`))
+		return
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.APIKey != Key {
+	if auth != "ApiKey "+Key {
 		http.Error(w, `{"message":"invalid key"}`, http.StatusUnauthorized)
 		return
 	}
-	writeJSON(w, map[string]any{"accessToken": Token, "expiresIn": 86400})
+	w.Header().Set("Content-Type", "text/plain")
+	_, _ = w.Write([]byte(Token + "\n"))
 }
 
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
