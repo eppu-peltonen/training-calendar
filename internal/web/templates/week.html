@@ -20,10 +20,12 @@
 {{- end}}
 </ol>
 {{template "totals-card" .Totals}}
-<div class="period-actions"><button type="button" class="button button--tonal" hx-get="/week/{{.Week.Monday}}/sports" hx-target="#sheet" hx-swap="innerHTML">{{t "sports.open"}}</button></div>
 <div class="week-columns">
 <div class="week-column">
+<div class="section-head">
 <h2 class="section-title">{{t "zones.title"}}</h2>
+<button type="button" class="button button--text" hx-get="/week/{{.Week.Monday}}/sports" hx-target="#sheet" hx-swap="innerHTML">{{t "sports.open"}}</button>
+</div>
 {{template "zone-bars" .Zones}}
 </div>
 <div class="week-column">
