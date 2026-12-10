@@ -1,0 +1,75 @@
+name: Deploy
+
+# Every push to main goes live, after the tests pass. "Run workflow" on the Actions tab deploys
+# main again, or any earlier commit of main given as `commit` (to go back by hand).
+# The server's training-calendar-deploy (deploy/server/) checks that the new build answers and
+# goes back to the one before if it doesn't. See deploy/server/README.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "A commit on main to deploy (empty: the newest)"
+        required: false
+        default: ""
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Pick the commit
+        env:
+          WANTED: ${{ github.event_name == 'push' && github.sha || inputs.commit }}
+        run: |
+          commit="${WANTED:-$(git rev-parse origin/main)}"
+          [[ "$commit" =~ ^[0-9a-f]{7,40}$ ]] || { echo "::error::'$commit' isn't a commit hash"; exit 1; }
+          commit="$(git rev-parse --verify "$commit^{commit}")" \
+            || { echo "::error::no commit $WANTED in the repository"; exit 1; }
+          git merge-base --is-ancestor "$commit" origin/main \
+            || { echo "::error::$commit isn't on main; only main's commits deploy"; exit 1; }
+          git checkout -q "$commit"
+          echo "COMMIT=$commit" >>"$GITHUB_ENV"
+          echo "Deploying $commit"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Test
+        run: go vet ./... && go test ./...
+
+      - name: Build
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o training-calendar .
+          echo "SHA256=$(sha256sum training-calendar | cut -d' ' -f1)" >>"$GITHUB_ENV"
+
+      - name: Deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_KNOWN_HOSTS" ] || [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::error::set DEPLOY_HOST, DEPLOY_KNOWN_HOSTS and DEPLOY_SSH_KEY (deploy/server/README.md)"
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" >~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          # The key's forced command reads the binary on stdin and takes "<commit> <sha256>".
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o IdentitiesOnly=yes "tc-deploy@$DEPLOY_HOST" "$COMMIT $SHA256" <training-calendar
