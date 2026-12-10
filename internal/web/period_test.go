@@ -31,10 +31,10 @@ func TestWeekTotalsAndZoneBarsMatchSum(t *testing.T) {
 	body := app.get(t, "/")
 
 	wantAll(t, "the week", body,
-		fmt.Sprintf(`<dd id="total-sessions">%d</dd>`, sum.Sessions),
+		fmt.Sprintf(`<span id="total-sessions">%d</span>`, sum.Sessions),
 		fmt.Sprintf(`<dd id="total-duration">%s</dd>`, hm(sum.Duration)),
-		fmt.Sprintf(`<dd id="total-distance">%.2f km</dd>`, sum.Distance/1000),
-		fmt.Sprintf(`<dd id="total-calories">%.0f kcal</dd>`, sum.Calories),
+		fmt.Sprintf(`<dd id="total-distance">%.2f<span class="totals__unit">km</span></dd>`, sum.Distance/1000),
+		fmt.Sprintf(`<dd id="total-calories">%.0f<span class="totals__unit">kcal</span></dd>`, sum.Calories),
 	)
 	// The fixture week's zones: 29.5, 57, 96.5, 37 and 5 minutes.
 	for i, want := range []string{"0:30", "0:57", "1:37", "0:37", "0:05"} {
@@ -118,10 +118,10 @@ func TestMonthShowsSessionsAndWeekSummaries(t *testing.T) {
 		"<h1>December 2026</h1>",
 		`hx-get="/month/2026-11"`, `hx-get="/month/2027-01"`,
 		// The month's own days: strength, skiing, the New York run and the walk.
-		`<dd id="total-sessions">4</dd>`,
+		`<span id="total-sessions">4</span>`,
 		`<dd id="total-duration">3:25</dd>`,
-		`<dd id="total-distance">28.70 km</dd>`,
-		`<dd id="total-calories">1880 kcal</dd>`,
+		`<dd id="total-distance">28.70<span class="totals__unit">km</span></dd>`,
+		`<dd id="total-calories">1880<span class="totals__unit">kcal</span></dd>`,
 		// Each week's summary covers the whole week, as its cells show it.
 		`<dd id="week-2026-11-30-duration">3:45</dd>`,
 		`<dd id="week-2026-11-30-distance">35.50 km</dd>`,

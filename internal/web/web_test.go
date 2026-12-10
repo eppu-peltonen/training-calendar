@@ -149,10 +149,10 @@ func TestThisWeekShowsTheFixtureWeekTotals(t *testing.T) {
 
 	for _, want := range []string{
 		"Week 30 Nov – 6 Dec 2026",
-		`<dd id="total-sessions">4</dd>`,
+		`<span id="total-sessions">4</span>`,
 		`<dd id="total-duration">3:45</dd>`,
-		`<dd id="total-distance">35.50 km</dd>`,
-		`<dd id="total-calories">2400 kcal</dd>`,
+		`<dd id="total-distance">35.50<span class="totals__unit">km</span></dd>`,
+		`<dd id="total-calories">2400<span class="totals__unit">kcal</span></dd>`,
 		"Skate Skiing",
 	} {
 		if !strings.Contains(body, want) {

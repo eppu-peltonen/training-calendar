@@ -33,6 +33,7 @@ var finnish = map[string]string{
 	"totals.duration":            "Kesto",
 	"totals.distance":            "Matka",
 	"totals.calories":            "Kalorit",
+	"totals.planned":             "Suunnitellut harjoitukset",
 	"totals.plans-done":          "Suunnitelmia tehty",
 	"totals.session-count.one":   "%d harjoitus",
 	"totals.session-count.other": "%d harjoitusta",

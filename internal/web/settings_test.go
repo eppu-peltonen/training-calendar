@@ -50,7 +50,7 @@ func TestFinnishSettingWritesTheWeekInFinnish(t *testing.T) {
 	wantAll(t, "the week in Finnish", week,
 		`<html lang="fi">`,
 		"Viikko 30.11.–6.12.2026",
-		`<dd id="total-distance">35,50 km</dd>`,
+		`<dd id="total-distance">35,50<span class="totals__unit">km</span></dd>`,
 		`<span class="day-strip__name">ma</span>`,
 		`<span class="nav-bar__label">Asetukset</span>`,
 	)
