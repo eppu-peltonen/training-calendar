@@ -53,6 +53,8 @@ binary() { # binary <file> <good|bad> <n>: an ELF-looking file
 rm -rf "$BASE" /var/lib/training-calendar /var/backups/training-calendar /etc/sudoers.d/training-calendar
 userdel -r tc-deploy 2>/dev/null || true
 id aiuser >/dev/null 2>&1 || useradd -m aiuser
+id tester >/dev/null 2>&1 || useradd -m tester
+rm -f /home/tester/training-calendar-deploy.*
 install -d /etc/training-calendar /var/lib/training-calendar
 printf 'ADDR=127.0.0.1:3010\n' >/etc/training-calendar/env
 sqlite3 /var/lib/training-calendar/training-calendar.db 'create table t(x); insert into t values (1);'
@@ -61,20 +63,24 @@ binary /usr/local/bin/training-calendar good 0
 [ -f /etc/ssh/ssh_host_ed25519_key.pub ] || ssh-keygen -A >/dev/null
 
 echo "# install.sh"
-check "refuses without an address" bash -c "! bash '$HERE/install.sh' >/dev/null 2>&1"
-bash "$HERE/install.sh" 127.0.0.1 >"$work/install.out"
+check "refuses without an address" bash -c "! SUDO_USER=tester bash '$HERE/install.sh' >/dev/null 2>&1"
+check "refuses to run as root without sudo" bash -c "! env -u SUDO_USER bash '$HERE/install.sh' 127.0.0.1 >/dev/null 2>&1"
+SUDO_USER=tester bash "$HERE/install.sh" 127.0.0.1 >"$work/install.out" 2>&1
 check "moves the running binary into releases/initial" grep -q good "$BASE/releases/initial/training-calendar"
 check "the binary's path is a link into current" test "$(readlink /usr/local/bin/training-calendar)" = "$BASE/current/training-calendar"
 check "the sudo rule is valid" visudo -cf /etc/sudoers.d/training-calendar
 check "the key can only run ci" grep -q '^restrict,command="sudo -n /usr/local/sbin/training-calendar-deploy ci \\"\$SSH_ORIGINAL_COMMAND\\"" ssh-ed25519 ' /var/lib/tc-deploy/.ssh/authorized_keys
-check "prints the pinned host key" grep -q '^127.0.0.1 ssh-ed25519 ' "$work/install.out"
-check "prints the private key" grep -q 'BEGIN OPENSSH PRIVATE KEY' "$work/install.out"
-awk '/^DEPLOY_SSH_KEY$/{f=1;next} f&&/^=+$/{n++;next} f&&n==1' "$work/install.out" >"$work/key"
+check "never prints the private key" bash -c "! grep -q 'PRIVATE KEY' '$work/install.out'"
+check "leaves the key for the person who ran sudo" test "$(stat -c '%U %a' /home/tester/training-calendar-deploy.key)" = "tester 600"
+check "and the pinned host key" grep -q '^127.0.0.1 ssh-ed25519 ' /home/tester/training-calendar-deploy.known_hosts
+# What the person's machine does: CRLF line ends, as PowerShell 5 pipes them, then the workflow's tr.
+sed 's/$/\r/' /home/tester/training-calendar-deploy.key | tr -d '\r' >"$work/key"
+rm /home/tester/training-calendar-deploy.key
 chmod 600 "$work/key"
 keyline="$(sed -n 4p "$work/key")"
-check "keeps no private key on the server" bash -c "! grep -rlsF --exclude-dir='$(basename "$work")' -e '$keyline' /var/lib/tc-deploy /root/.ssh /etc/ssh /tmp /var/tmp | grep ."
-bash "$HERE/install.sh" 127.0.0.1 >"$work/install2.out"
-check "a second run keeps the key" bash -c "grep -q 'Keeping the deploy key' '$work/install2.out' && ! grep -q 'PRIVATE KEY' '$work/install2.out'"
+check "keeps no other copy of the private key" bash -c "! grep -rlsF --exclude-dir='$(basename "$work")' -e '$keyline' /var/lib/tc-deploy /root /home /etc/ssh /tmp /var/tmp | grep ."
+SUDO_USER=tester bash "$HERE/install.sh" 127.0.0.1 >"$work/install2.out"
+check "a second run keeps the key" bash -c "grep -q 'Keeping the deploy key' '$work/install2.out' && test ! -e /home/tester/training-calendar-deploy.key"
 check "a second run keeps releases/initial current" test "$(readlink "$BASE/current")" = releases/initial
 
 echo "# the deploy key through sshd"
@@ -140,7 +146,7 @@ check "the newest runs" grep -q 'good a' /usr/local/bin/training-calendar
 echo "# a binary copied over by hand"
 cp --remove-destination "$work/b1" /usr/local/bin/training-calendar
 check "deploys stop until install.sh runs again" bash -c "'$TOOL' restart 2>&1 | grep -q 'install.sh again'"
-bash "$HERE/install.sh" 127.0.0.1 >/dev/null
+SUDO_USER=tester bash "$HERE/install.sh" 127.0.0.1 >/dev/null
 check "install.sh makes it a release again" test "$(readlink "$BASE/current")" = releases/initial
 
 echo

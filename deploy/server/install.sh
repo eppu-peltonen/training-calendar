@@ -7,7 +7,7 @@
 #
 # It installs training-calendar-deploy, the deploy account and its sudo rule, and moves the
 # binary that runs now into the releases. It restarts nothing. The first time, and with
-# --new-key, it makes the deploy key and prints the three repository secrets to add on GitHub.
+# --new-key, it makes the deploy key and leaves it in your home for `gh secret set`, never on screen.
 # Run it again after a change to anything in deploy/server/: the server runs installed copies.
 set -euo pipefail
 umask 022
@@ -20,7 +20,6 @@ SUDOERS=/etc/sudoers.d/training-calendar
 DEPLOY_USER=tc-deploy
 DEPLOY_HOME=/var/lib/tc-deploy
 HOST_KEY=/etc/ssh/ssh_host_ed25519_key.pub
-SECRETS_URL=https://github.com/eppu-peltonen/training-calendar/settings/secrets/actions
 
 die() { echo "install.sh: $*" >&2; exit 1; }
 say() { echo "== $*"; }
@@ -32,6 +31,12 @@ new_key="${2:-}"
 [ -z "$new_key" ] || [ "$new_key" = --new-key ] || die "the only option is --new-key"
 [ -f "$HERE/training-calendar-deploy" ] || die "no training-calendar-deploy next to $0"
 [ -f "$HOST_KEY" ] || die "no $HOST_KEY to pin the server's identity with"
+# Whoever ran sudo receives the new key in their home, readable by them alone.
+owner="${SUDO_USER:-}"
+[ -n "$owner" ] && [ "$owner" != root ] || die "run it with sudo from your own account, not as root"
+owner_home="$(getent passwd "$owner" | cut -d: -f6)"
+owner_group="$(id -gn "$owner")"
+[ -d "$owner_home" ] || die "no home directory for $owner"
 
 say "The deploy tool"
 install -m 0755 -o root -g root "$HERE/training-calendar-deploy" "$TOOL"
@@ -86,27 +91,20 @@ ssh-keygen -q -t ed25519 -N '' -C training-calendar-deploy -f "$dir/key"
 printf 'restrict,command="sudo -n %s ci \\"$SSH_ORIGINAL_COMMAND\\"" %s\n' "$TOOL" "$(cat "$dir/key.pub")" >"$keys.new"
 chmod 0644 "$keys.new"
 mv -T "$keys.new" "$keys"
+# The private key goes to a file only the person running this can read, never to the screen:
+# they pipe it into `gh secret set` from their own machine and delete it.
+install -m 0600 -o "$owner" -g "$owner_group" "$dir/key" "$owner_home/training-calendar-deploy.key"
+printf '%s %s\n' "$host" "$(cut -d' ' -f1,2 "$HOST_KEY")" >"$dir/known_hosts"
+install -m 0644 -o "$owner" -g "$owner_group" "$dir/known_hosts" "$owner_home/training-calendar-deploy.known_hosts"
 
 cat <<DONE
 
-DONE. Add these three repository secrets at
-  $SECRETS_URL
-(New repository secret, name exactly as shown, value = everything between the lines.)
-
-DEPLOY_HOST
-================================================================
-$host
-================================================================
-
-DEPLOY_KNOWN_HOSTS
-================================================================
-$host $(cut -d' ' -f1,2 "$HOST_KEY")
-================================================================
-
-DEPLOY_SSH_KEY
-================================================================
-$(cat "$dir/key")
-================================================================
-
-The private key is now deleted from this server; it exists only in what you copy.
+DONE. The deploy key and the server's pinned host key are in $owner's home:
+  $owner_home/training-calendar-deploy.key          (private, mode 600)
+  $owner_home/training-calendar-deploy.known_hosts
+Pipe each into a repository secret from a machine where gh is signed in, without showing it,
+then delete them here (deploy/server/README.md has the commands):
+  DEPLOY_SSH_KEY      <- training-calendar-deploy.key
+  DEPLOY_KNOWN_HOSTS  <- training-calendar-deploy.known_hosts
+  DEPLOY_HOST         =  $host
 DONE

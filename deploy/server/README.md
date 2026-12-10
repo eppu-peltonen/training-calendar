@@ -46,7 +46,8 @@ public half.
 
 ## Setting the server up
 
-Once, from a checkout or a copy of this folder, with the address GitHub's runners reach SSH at:
+Once, from a checkout or a copy of this folder, with the address GitHub's runners reach SSH at,
+run with sudo from your own account:
 
 ```sh
 sudo bash deploy/server/install.sh <server address>
@@ -54,9 +55,23 @@ sudo bash deploy/server/install.sh <server address>
 
 It installs the tool in `/usr/local/sbin`, the `tc-deploy` account and its key, the sudo rule
 (checked with `visudo` first), and moves the binary that runs now into `releases/initial`,
-leaving `/usr/local/bin/training-calendar` a link into `current`. It restarts nothing. The
-first time it prints the three secrets to add at the repository's Settings → Secrets and
-variables → Actions; `--new-key` makes a new key and prints them again.
+leaving `/usr/local/bin/training-calendar` a link into `current`. It restarts nothing.
+
+The first time, and with `--new-key`, it makes a new deploy key and leaves the private half in
+`~/training-calendar-deploy.key` (yours, mode 600) and the pinned host key in
+`~/training-calendar-deploy.known_hosts`. It never prints the key. Pipe both into the
+repository's secrets from a machine where `gh` is signed in, then delete them on the server.
+From PowerShell:
+
+```powershell
+$s = "ubuntu@<server address>"
+ssh $s "cat ~/training-calendar-deploy.key" | gh secret set DEPLOY_SSH_KEY -R eppu-peltonen/training-calendar
+ssh $s "cat ~/training-calendar-deploy.known_hosts" | gh secret set DEPLOY_KNOWN_HOSTS -R eppu-peltonen/training-calendar
+gh secret set DEPLOY_HOST -R eppu-peltonen/training-calendar --body <server address>
+ssh $s "rm ~/training-calendar-deploy.key ~/training-calendar-deploy.known_hosts"
+```
+
+The workflow drops the CR that a Windows pipe can add to each line.
 
 Run it again after a change to anything in this folder: the server runs the installed copies.
 If a binary was copied over `/usr/local/bin/training-calendar` by hand, deploys stop and say
