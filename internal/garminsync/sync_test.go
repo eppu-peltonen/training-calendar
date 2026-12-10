@@ -42,6 +42,9 @@ func TestSyncingTwiceLeavesNoDuplicates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	o, _, _ := db.OldestDay(ctx)
+	oa, _, _ := db.OldestActivity(ctx)
+	t.Logf("after first: oldest day %s, oldest activity %s", o, oa)
 	second, err := garminsync.Run(ctx, client, db, today)
 	if err != nil {
 		t.Fatal(err)
@@ -138,5 +141,31 @@ func TestSavedActivityGivesTheExpectedZoneTotals(t *testing.T) {
 	want := diary.Zones{90 * time.Second, 20 * time.Minute, 32*time.Minute + 30*time.Second, 6 * time.Minute, 0}
 	if run.Zones == nil || *run.Zones != want || run.Zones.Total() != run.Duration {
 		t.Errorf("zones = %v, want %v adding up to the session's hour", run.Zones, want)
+	}
+}
+
+func TestLongHistoryFillsInOverSeveralSyncs(t *testing.T) {
+	ctx := context.Background()
+	srv, client, db := newRun(t)
+	srv.AddActivity(json.RawMessage(`{"activityId":1,"activityType":{"typeKey":"running"},"startTimeLocal":"2025-01-01 07:00:00","startTimeGMT":"2025-01-01 05:00:00","duration":1800}`))
+	today := diary.NewDate(2026, time.December, 8)
+
+	// Each sync stores the recent 14 days, then at most twelve 28-day chunks (336 days)
+	// before the oldest stored day, down to the oldest activity.
+	for i, want := range []string{"2025-12-24", "2025-01-22", "2025-01-01", "2026-11-25"} {
+		res, err := garminsync.Run(ctx, client, db, today)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := res.Days.From.String(); got != want {
+			t.Errorf("sync %d stored days from %s, want %s", i+1, got, want)
+		}
+	}
+	days, err := db.DaysBetween(ctx, diary.NewDate(2000, time.January, 1), today)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := diary.NewDate(2025, time.January, 1).DaysUntil(today) + 1; len(days) != want {
+		t.Errorf("stored %d days, want one for each of the %d dates from the oldest activity", len(days), want)
 	}
 }

@@ -86,6 +86,12 @@ func (s *Store) HasActivities(ctx context.Context) (bool, error) {
 	return n == 1, err
 }
 
+// OldestActivity is the earliest date an activity is filed under; ok is false when none is
+// stored.
+func (s *Store) OldestActivity(ctx context.Context) (oldest diary.Date, ok bool, err error) {
+	return oldestDate(ctx, s.db, "SELECT min(local_date) FROM activity")
+}
+
 // Sports returns the sport keys of the stored activities, each once, in alphabetical order.
 func (s *Store) Sports(ctx context.Context) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT DISTINCT sport FROM activity ORDER BY sport")

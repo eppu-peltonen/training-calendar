@@ -32,20 +32,6 @@ func WindowFor(today diary.Date, empty bool) Window {
 	return Window{From: today.AddDays(-(recentDays - 1)), To: today}
 }
 
-// daysWindow decides which dates daily data is fetched and stored for: the activity window,
-// except that a backfill starts at the oldest activity it found, or at the recent days when
-// that is later, rather than decades back.
-func daysWindow(activities Window, oldest diary.Date) Window {
-	if activities.From != backfillFrom {
-		return activities
-	}
-	w := WindowFor(activities.To, false)
-	if !oldest.IsZero() && oldest.Before(w.From) {
-		w.From = oldest
-	}
-	return w
-}
-
 // Result says what one sync did.
 type Result struct {
 	Window  Window
@@ -53,19 +39,27 @@ type Result struct {
 	// Oldest is the earliest local date among the fetched activities; on the first sync it
 	// shows how far back Garmin's history goes. It is the zero Date when nothing was fetched.
 	Oldest diary.Date
-	Days   Window // the dates whose daily data was stored
+	Days   Window // the dates whose daily data was stored, the backfilled ones included
 }
 
 // Run fetches the window WindowFor picks and saves the activities, replacing stored copies;
-// then it stores a day for each date of daysWindow and the heart rate zone limits.
+// then it stores a day for each recent date, fills in older days back to the oldest activity
+// (see backfillDays), and stores the heart rate zone limits.
 func Run(ctx context.Context, from *garmin.Client, to *store.Store, today diary.Date) (Result, error) {
 	res, err := syncActivities(ctx, from, to, today)
 	if err != nil {
 		return Result{}, err
 	}
-	res.Days = daysWindow(res.Window, res.Oldest)
+	res.Days = WindowFor(today, false)
 	if err := syncDays(ctx, from, to, res.Days); err != nil {
 		return Result{}, err
+	}
+	earliest, err := backfillDays(ctx, from, to)
+	if err != nil {
+		return Result{}, err
+	}
+	if !earliest.IsZero() {
+		res.Days.From = earliest
 	}
 	if err := syncZones(ctx, from, to); err != nil {
 		return Result{}, err

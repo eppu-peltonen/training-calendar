@@ -25,7 +25,7 @@ the decision on importing older history wait for it.
 | Is training load there? | Assumed yes on most sessions: `activityTrainingLoad`; missing on some types such as strength | Garmin Connect's list shape; **to confirm** |
 | Effort-mark source | Per session: load against the 90-day average load when the session has `activityTrainingLoad`, otherwise aerobic training effect (`diary.EffortOf`) | Issue #3 |
 | Must activity files be parsed for zones? | No, as long as the list carries `hrTimeInZone_*`; revisit if the measurement shows it does not | Row one above |
-| Oldest activity returned | **Not measured** | First `sync` on an empty database |
+| Oldest activity returned | Everything: on 10 Dec 2026 the first sync had returned 2589 activities, back to 22 Jan 2017 | First `sync` on an empty database |
 | What a burst of requests does | **Not measured** | Measurement below |
 
 ## Fields the app stores
@@ -54,8 +54,10 @@ Pace or speed is worked out from `distance` and `duration`, so `averageSpeed` is
 
 These shapes were **confirmed against the real Personal API on 9 Dec 2026**; the samples in
 `testdata/garmin/` follow them with made-up figures. Each sync stores one `day` row for every
-date it covers, with NULL for figures Garmin does not have; the first sync covers the dates
-from the oldest activity, or the last 14 days if that is later.
+date it covers, with NULL for figures Garmin does not have. Every sync covers the last 14
+days, then fills in older days back to the oldest stored activity: at most twelve requests of
+28 days each per sync, newest first, so a long history fills in over a few syncs and no
+request asks for years at once.
 
 | Request | Fields read | Stored as |
 | --- | --- | --- |
@@ -64,9 +66,8 @@ from the oldest activity, or the last 14 days if that is later.
 | `GET /hrv-service/hrv/daily/{start}/{end}`, an object | `hrvSummaries[].calendarDate`, `hrvSummaries[].lastNightAvg` | `day.hrv_ms` |
 | `GET /biometric-service/heartRateZones/v2`, a list of zone sets | the set with `sport` `DEFAULT` (else the first): `zone1Floor` … `zone5Floor`, `maxHeartRateUsed` | `hr_zones` |
 
-Whether Garmin accepts a range of many months in one daily request is not measured. If the
-first sync fails on it, the next sync covers only the last 14 days and succeeds, so older
-daily data is then missing until that is fixed.
+If Garmin refuses one of the older requests, the sync fails with Garmin's answer and the next
+sync tries the same dates again; the recent days are stored before that step.
 
 ## Assumptions in the client to confirm
 
