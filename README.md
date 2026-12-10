@@ -4,6 +4,28 @@ A personal web app that pulls data from the Garmin Personal API into SQLite
 and shows it as day, week, month and year views with totals since Garmin doesn't give you a simple week-view. It keeps planned sessions and matches them to the
 activities that completed them.
 
+## Screenshots
+
+The screenshots show made-up training, not anyone's real data.
+
+The week on a desktop, with time in heart rate zones, the week's sessions and its plans:
+
+![The week view on a desktop](docs/screenshots/week-desktop.png)
+
+On the phone, the week, the month and a day:
+
+<p>
+  <img src="docs/screenshots/week-phone.png" alt="The week view on a phone" width="260">
+  <img src="docs/screenshots/month-phone.png" alt="The month view on a phone" width="260">
+  <img src="docs/screenshots/day-phone.png" alt="A day on a phone, with its session, plan and night" width="260">
+</p>
+
+The month and the year on a desktop:
+
+![The month view on a desktop](docs/screenshots/month-desktop.png)
+
+![The year view on a desktop](docs/screenshots/year-desktop.png)
+
 ## Features
 
 - Opens on this week; move between weeks, months and years, and refresh to sync now.
