@@ -201,6 +201,20 @@ func TestDailyEntriesWithoutADateAreSkipped(t *testing.T) {
 	}
 }
 
+func TestDaysGarminHasNothingForAreEmpty(t *testing.T) {
+	srv := garmintest.NewServer(t, nil)
+	srv.SetDaily(garmintest.LoadDaily(t, "../../testdata/garmin"))
+	client := newClient(srv, &clock{time.Now()})
+
+	got, err := client.Days(context.Background(), day(t, "2024-12-26"), day(t, "2025-01-22"))
+	if err != nil {
+		t.Fatalf("a range Garmin answers with 204 No Content: %v", err)
+	}
+	if len(got) != 0 {
+		t.Errorf("got %d days, want none: %+v", len(got), got)
+	}
+}
+
 func TestHeartRateZonesAreTheGeneralSet(t *testing.T) {
 	srv := garmintest.NewServer(t, nil)
 	client := newClient(srv, &clock{time.Now()})

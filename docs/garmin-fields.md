@@ -67,7 +67,8 @@ request asks for years at once.
 | `GET /biometric-service/heartRateZones/v2`, a list of zone sets | the set with `sport` `DEFAULT` (else the first): `zone1Floor` … `zone5Floor`, `maxHeartRateUsed` | `hr_zones` |
 
 For older dates Garmin can answer some entries with an empty `calendarDate` (seen 10 Dec 2026
-in the range 6 Aug to 2 Sep 2026). Such an entry names no day, so the client skips it.
+in the range 6 Aug to 2 Sep 2026). Such an entry names no day, so the client skips it. For a range it has nothing for, such as HRV
+before 2025, Garmin answers `204 No Content`; the client reads that as no entries.
 
 If Garmin refuses one of the older requests, the sync fails with Garmin's answer and the next
 sync tries the same dates again; the recent days are stored before that step.

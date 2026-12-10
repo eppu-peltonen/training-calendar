@@ -239,7 +239,7 @@ func (s *Server) byDateQuery(pick func(Daily) []json.RawMessage) http.HandlerFun
 		s.mu.Lock()
 		entries := pick(s.daily)
 		s.mu.Unlock()
-		writeJSON(w, between(entries, q.Get("startDate"), q.Get("endDate")))
+		writeDaily(w, between(entries, q.Get("startDate"), q.Get("endDate")), "")
 	}
 }
 
@@ -253,7 +253,7 @@ func (s *Server) summaries(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	entries := s.daily.Summaries
 	s.mu.Unlock()
-	writeJSON(w, map[string]any{"data": between(entries, q.Get("startDate"), q.Get("endDate"))})
+	writeDaily(w, between(entries, q.Get("startDate"), q.Get("endDate")), "data")
 }
 
 func (s *Server) hrv(w http.ResponseWriter, r *http.Request) {
@@ -263,7 +263,7 @@ func (s *Server) hrv(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	entries := s.daily.HRV
 	s.mu.Unlock()
-	writeJSON(w, map[string]any{"hrvSummaries": between(entries, r.PathValue("from"), r.PathValue("to"))})
+	writeDaily(w, between(entries, r.PathValue("from"), r.PathValue("to")), "hrvSummaries")
 }
 
 func (s *Server) zones(w http.ResponseWriter, r *http.Request) {
@@ -301,6 +301,19 @@ func between(entries []json.RawMessage, from, to string) []json.RawMessage {
 		}
 	}
 	return match
+}
+
+// writeDaily answers a daily request like Garmin: 204 No Content when the range has no
+// entries, else the entries, under field when it is not empty.
+func writeDaily(w http.ResponseWriter, entries []json.RawMessage, field string) {
+	switch {
+	case len(entries) == 0:
+		w.WriteHeader(http.StatusNoContent)
+	case field == "":
+		writeJSON(w, entries)
+	default:
+		writeJSON(w, map[string]any{field: entries})
+	}
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

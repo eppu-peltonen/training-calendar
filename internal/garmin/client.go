@@ -110,6 +110,9 @@ func (c *Client) do(req *http.Request, out any) error {
 	if err != nil {
 		return err
 	}
+	if body == nil {
+		return nil // 204 No Content: nothing to decode, out stays empty
+	}
 	if err := json.Unmarshal(body, out); err != nil {
 		return fmt.Errorf("%s %s: read Garmin's answer: %w", req.Method, req.URL.Path, err)
 	}
@@ -119,13 +122,18 @@ func (c *Client) do(req *http.Request, out any) error {
 // maxAnswer caps how much of one answer is read; Garmin's largest answers are well under it.
 const maxAnswer = 64 << 20
 
-// send makes the request and returns the body of a 200 answer.
+// send makes the request and returns the body of a 200 answer, or nil for 204 No Content,
+// which Garmin answers for a range it has no daily data for, such as HRV before the watch
+// measured it.
 func (c *Client) send(req *http.Request) ([]byte, error) {
 	resp, err := c.cfg.HTTP.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("%s %s: %w", req.Method, req.URL.Path, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode == http.StatusNoContent {
+		return nil, nil
+	}
 	if resp.StatusCode != http.StatusOK {
 		snippet, _ := io.ReadAll(io.LimitReader(resp.Body, 200))
 		return nil, fmt.Errorf("%s %s: Garmin answered %s: %s", req.Method, req.URL.Path, resp.Status, bytes.TrimSpace(snippet))
