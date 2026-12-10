@@ -28,19 +28,19 @@ func TestWeekWithTwoOfThreePlansDoneShows2Of3(t *testing.T) {
 	week := app.get(t, "/week/2026-11-30")
 
 	wantAll(t, "the week", week,
-		`<dd id="total-plans">2/3</dd>`,
-		`<dd id="total-sessions">4</dd>`,
+		`<span class="totals__of" id="total-planned" title="Sessions planned">/3</span>`,
+		`<span id="total-sessions">4</span>`,
 		`data-plan-state="done" data-plan-move`, `<a class="list-item__link" href="/activity/10000000002">Helsinki Running</a>`,
 		`<span class="chip">Missed</span> running · 0:45</div>`,
 	)
 	wantAll(t, "the month", app.get(t, "/month/2026-12"),
 		`<dd id="week-2026-11-30-plans">2/3</dd>`,
 		`<dd id="week-2026-12-07-plans">0/0</dd>`,
-		`<dd id="total-plans">1/2</dd>`, // the run of 30 November is in November
+		`<span class="totals__of" id="total-planned" title="Sessions planned">/2</span>`, // the run of 30 November is in November
 		`data-plan-state="missed" hx-get=`, `title="Missed: Thursday run"`,
 		`title="Done: Gym"`,
 	)
-	if strings.Contains(app.get(t, "/year/2026"), `id="total-plans"`) {
+	if strings.Contains(app.get(t, "/year/2026"), `id="total-planned"`) {
 		t.Error("the year shows plans done, though it shows no plans")
 	}
 }
@@ -52,7 +52,7 @@ func TestPlanForTodayIsNotMissedYet(t *testing.T) {
 	if item := app.planItem(t, "2026-12-08", "Run today"); strings.Contains(item, "data-plan-state") {
 		t.Errorf("today's plan is marked:\n%s", item)
 	}
-	wantAll(t, "the week", app.get(t, "/"), `<dd id="total-plans">0/1</dd>`)
+	wantAll(t, "the week", app.get(t, "/"), `<span class="totals__of" id="total-planned" title="Sessions planned">/1</span>`)
 }
 
 func TestManualMatchSurvivesAResyncAndCanBeRemoved(t *testing.T) {
@@ -78,7 +78,7 @@ func TestManualMatchSurvivesAResyncAndCanBeRemoved(t *testing.T) {
 
 	wantPlansChanged(t, "removing the match", app.post(t, "/plan/"+id+"/match", url.Values{"match": {"none"}}))
 	wantAll(t, "the plan with no match", app.planItem(t, "2026-12-04", "Run"), `data-plan-state="missed"`)
-	wantAll(t, "the week", app.get(t, "/week/2026-12-04"), `<dd id="total-plans">0/1</dd>`)
+	wantAll(t, "the week", app.get(t, "/week/2026-12-04"), `<span class="totals__of" id="total-planned" title="Sessions planned">/1</span>`)
 }
 
 func TestRemovedMatchOverridesTheRule(t *testing.T) {

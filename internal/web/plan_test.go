@@ -75,7 +75,7 @@ func TestAddedPlanSurvivesAReload(t *testing.T) {
 		`>Tempo &lt;intervals&gt;</button>`,
 		"running · 1:00 · 10.50 km",
 		`<a class="day-strip__day" href="/day/2026-12-09" data-drop-date="2026-12-09">`,
-		`<dd id="total-sessions">1</dd>`, // a plan is not a session done
+		`<span id="total-sessions">1</span>`, // a plan is not a session done
 		`hx-trigger="planned from:body"`,
 	)
 	wantAll(t, "the day", app.get(t, "/day/2026-12-09"), `id="day-plans"`, "Tempo &lt;intervals&gt;")

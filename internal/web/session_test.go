@@ -76,7 +76,7 @@ func TestSessionShowsEveryField(t *testing.T) {
 		`<dd id="aerobic-effect">3.3</dd>`,
 		`<dd id="anaerobic-effect">0.7</dd>`,
 		`from load against the 90-day average`,
-		`<span class="zone__limits">145–164 bpm</span>`,
+		`aria-label="Zone 3, 145–164 bpm" title="145–164 bpm">3</span>`,
 		`<span class="zone__time" id="zone-3">0:33</span>`,
 		`name="note"`, `role="switch"`,
 	)
@@ -141,10 +141,10 @@ func TestExcludedSessionLeavesTotalsButStillShows(t *testing.T) {
 
 	week := app.get(t, "/")
 	wantAll(t, "the week", week,
-		`<dd id="total-sessions">3</dd>`,
+		`<span id="total-sessions">3</span>`,
 		`<dd id="total-duration">2:15</dd>`,
-		`<dd id="total-distance">15.00 km</dd>`,
-		`<dd id="total-calories">1300 kcal</dd>`,
+		`<dd id="total-distance">15.00<span class="totals__unit">km</span></dd>`,
+		`<dd id="total-calories">1300<span class="totals__unit">kcal</span></dd>`,
 		`<span class="chip">Excluded</span> skate_skiing_ws`,
 	)
 	wantAll(t, "the session", app.get(t, "/activity/10000000004"), `name="excluded" checked>`)
@@ -153,7 +153,7 @@ func TestExcludedSessionLeavesTotalsButStillShows(t *testing.T) {
 	if rec := app.post(t, "/activity/10000000004/excluded", url.Values{}); strings.Contains(rec.Body.String(), "checked") {
 		t.Errorf("switching exclusion off:\n%s", rec.Body)
 	}
-	wantAll(t, "the week", app.get(t, "/"), `<dd id="total-sessions">4</dd>`)
+	wantAll(t, "the week", app.get(t, "/"), `<span id="total-sessions">4</span>`)
 }
 
 func TestNoteAndExclusionNeedTheCSRFToken(t *testing.T) {

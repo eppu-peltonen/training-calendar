@@ -34,6 +34,7 @@ var english = map[string]string{
 	"totals.duration":            "Duration",
 	"totals.distance":            "Distance",
 	"totals.calories":            "Calories",
+	"totals.planned":             "Sessions planned",
 	"totals.plans-done":          "Plans done",
 	"totals.session-count.one":   "%d session",
 	"totals.session-count.other": "%d sessions",

@@ -1,6 +1,8 @@
 /* Training calendar: Material Design 3, written by hand.
  * Tokens follow M3's names (md.sys.color.*, md.sys.typescale.*, md.sys.shape.*) as custom
- * properties. The colour roles are M3's baseline scheme until a seed colour is chosen. */
+ * properties. The colour roles are M3's fidelity scheme for the seed #2e7d32 (Material green
+ * 800), generated with Google's material-color-utilities: a dark green primary on a surface
+ * with a faint green tint. */
 
 /* Themes: each colour is written once as light-dark(light, dark), and color-scheme picks which
  * of the two shows. It follows the system (prefers-color-scheme) unless the settings set
@@ -19,53 +21,53 @@
 
 :root {
   /* Colour roles: light-dark(light, dark) */
-  --md-sys-color-primary: light-dark(#6750a4, #d0bcff);
-  --md-sys-color-on-primary: light-dark(#ffffff, #381e72);
-  --md-sys-color-primary-container: light-dark(#eaddff, #4f378b);
-  --md-sys-color-on-primary-container: light-dark(#21005d, #eaddff);
-  --md-sys-color-inverse-primary: light-dark(#d0bcff, #6750a4);
-  --md-sys-color-secondary: light-dark(#625b71, #ccc2dc);
-  --md-sys-color-on-secondary: light-dark(#ffffff, #332d41);
-  --md-sys-color-secondary-container: light-dark(#e8def8, #4a4458);
-  --md-sys-color-on-secondary-container: light-dark(#1d192b, #e8def8);
-  --md-sys-color-tertiary: light-dark(#7d5260, #efb8c8);
-  --md-sys-color-on-tertiary: light-dark(#ffffff, #492532);
-  --md-sys-color-tertiary-container: light-dark(#ffd8e4, #633b48);
-  --md-sys-color-on-tertiary-container: light-dark(#31111d, #ffd8e4);
-  --md-sys-color-error: light-dark(#b3261e, #f2b8b5);
-  --md-sys-color-on-error: light-dark(#ffffff, #601410);
-  --md-sys-color-error-container: light-dark(#f9dedc, #8c1d18);
-  --md-sys-color-on-error-container: light-dark(#410e0b, #f9dedc);
-  --md-sys-color-primary-fixed: light-dark(#eaddff, #eaddff);
-  --md-sys-color-primary-fixed-dim: light-dark(#d0bcff, #d0bcff);
-  --md-sys-color-on-primary-fixed: light-dark(#21005d, #21005d);
-  --md-sys-color-on-primary-fixed-variant: light-dark(#4f378b, #4f378b);
-  --md-sys-color-secondary-fixed: light-dark(#e8def8, #e8def8);
-  --md-sys-color-secondary-fixed-dim: light-dark(#ccc2dc, #ccc2dc);
-  --md-sys-color-on-secondary-fixed: light-dark(#1d192b, #1d192b);
-  --md-sys-color-on-secondary-fixed-variant: light-dark(#4a4458, #4a4458);
-  --md-sys-color-tertiary-fixed: light-dark(#ffd8e4, #ffd8e4);
-  --md-sys-color-tertiary-fixed-dim: light-dark(#efb8c8, #efb8c8);
-  --md-sys-color-on-tertiary-fixed: light-dark(#31111d, #31111d);
-  --md-sys-color-on-tertiary-fixed-variant: light-dark(#633b48, #633b48);
-  --md-sys-color-background: light-dark(#fef7ff, #141218);
-  --md-sys-color-on-background: light-dark(#1d1b20, #e6e0e9);
-  --md-sys-color-surface: light-dark(#fef7ff, #141218);
-  --md-sys-color-on-surface: light-dark(#1d1b20, #e6e0e9);
-  --md-sys-color-surface-variant: light-dark(#e7e0ec, #49454f);
-  --md-sys-color-on-surface-variant: light-dark(#49454f, #cac4d0);
-  --md-sys-color-surface-dim: light-dark(#ded8e1, #141218);
-  --md-sys-color-surface-bright: light-dark(#fef7ff, #3b383e);
-  --md-sys-color-surface-container-lowest: light-dark(#ffffff, #0f0d13);
-  --md-sys-color-surface-container-low: light-dark(#f7f2fa, #1d1b20);
-  --md-sys-color-surface-container: light-dark(#f3edf7, #211f26);
-  --md-sys-color-surface-container-high: light-dark(#ece6f0, #2b2930);
-  --md-sys-color-surface-container-highest: light-dark(#e6e0e9, #36343b);
-  --md-sys-color-surface-tint: light-dark(#6750a4, #d0bcff);
-  --md-sys-color-inverse-surface: light-dark(#322f35, #e6e0e9);
-  --md-sys-color-inverse-on-surface: light-dark(#f5eff7, #322f35);
-  --md-sys-color-outline: light-dark(#79747e, #938f99);
-  --md-sys-color-outline-variant: light-dark(#cac4d0, #49454f);
+  --md-sys-color-primary: light-dark(#0d631b, #88d982);
+  --md-sys-color-on-primary: light-dark(#ffffff, #003909);
+  --md-sys-color-primary-container: light-dark(#2e7d32, #2e7d32);
+  --md-sys-color-on-primary-container: light-dark(#cbffc2, #cbffc2);
+  --md-sys-color-inverse-primary: light-dark(#88d982, #1b6d24);
+  --md-sys-color-secondary: light-dark(#476644, #add0a6);
+  --md-sys-color-on-secondary: light-dark(#ffffff, #1a3719);
+  --md-sys-color-secondary-container: light-dark(#c6e9be, #304e2e);
+  --md-sys-color-on-secondary-container: light-dark(#4c6a48, #9cbe95);
+  --md-sys-color-tertiary: light-dark(#923357, #ffb1c7);
+  --md-sys-color-on-tertiary: light-dark(#ffffff, #610931);
+  --md-sys-color-tertiary-container: light-dark(#b14b6f, #b14b6f);
+  --md-sys-color-on-tertiary-container: light-dark(#ffedf0, #ffedf0);
+  --md-sys-color-error: light-dark(#ba1a1a, #ffb4ab);
+  --md-sys-color-on-error: light-dark(#ffffff, #690005);
+  --md-sys-color-error-container: light-dark(#ffdad6, #93000a);
+  --md-sys-color-on-error-container: light-dark(#93000a, #ffdad6);
+  --md-sys-color-primary-fixed: light-dark(#a3f69c, #a3f69c);
+  --md-sys-color-primary-fixed-dim: light-dark(#88d982, #88d982);
+  --md-sys-color-on-primary-fixed: light-dark(#002204, #002204);
+  --md-sys-color-on-primary-fixed-variant: light-dark(#005312, #005312);
+  --md-sys-color-secondary-fixed: light-dark(#c9ecc1, #c9ecc1);
+  --md-sys-color-secondary-fixed-dim: light-dark(#add0a6, #add0a6);
+  --md-sys-color-on-secondary-fixed: light-dark(#052106, #052106);
+  --md-sys-color-on-secondary-fixed-variant: light-dark(#304e2e, #304e2e);
+  --md-sys-color-tertiary-fixed: light-dark(#ffd9e2, #ffd9e2);
+  --md-sys-color-tertiary-fixed-dim: light-dark(#ffb1c7, #ffb1c7);
+  --md-sys-color-on-tertiary-fixed: light-dark(#3f001c, #3f001c);
+  --md-sys-color-on-tertiary-fixed-variant: light-dark(#7f2448, #7f2448);
+  --md-sys-color-background: light-dark(#f7fbf0, #10150f);
+  --md-sys-color-on-background: light-dark(#181d17, #e0e4da);
+  --md-sys-color-surface: light-dark(#f7fbf0, #10150f);
+  --md-sys-color-on-surface: light-dark(#181d17, #e0e4da);
+  --md-sys-color-surface-variant: light-dark(#dbe6d5, #40493d);
+  --md-sys-color-on-surface-variant: light-dark(#40493d, #bfcaba);
+  --md-sys-color-surface-dim: light-dark(#d7dbd2, #10150f);
+  --md-sys-color-surface-bright: light-dark(#f7fbf0, #363b34);
+  --md-sys-color-surface-container-lowest: light-dark(#ffffff, #0b0f0a);
+  --md-sys-color-surface-container-low: light-dark(#f1f5eb, #181d17);
+  --md-sys-color-surface-container: light-dark(#ebefe5, #1c211b);
+  --md-sys-color-surface-container-high: light-dark(#e5eadf, #262b25);
+  --md-sys-color-surface-container-highest: light-dark(#e0e4da, #31362f);
+  --md-sys-color-surface-tint: light-dark(#1b6d24, #88d982);
+  --md-sys-color-inverse-surface: light-dark(#2d322b, #e0e4da);
+  --md-sys-color-inverse-on-surface: light-dark(#eef2e8, #2d322b);
+  --md-sys-color-outline: light-dark(#707a6c, #8a9485);
+  --md-sys-color-outline-variant: light-dark(#bfcaba, #40493d);
   --md-sys-color-shadow: light-dark(#000000, #000000);
   --md-sys-color-scrim: light-dark(#000000, #000000);
 
@@ -83,6 +85,15 @@
   --sport-color-9: light-dark(#4355b9, #bac3ff);
   --sport-color-10: light-dark(#7b4ea6, #e2b6ff);
   --sport-color-11: light-dark(#984061, #ffb0c8);
+
+  /* Heart rate zones: Polar Flow's zone colours, 1 to 5, and the text on them */
+  --zone-color-1: #c6c6c6;
+  --zone-color-2: #3cc0eb;
+  --zone-color-3: #95c13d;
+  --zone-color-4: #f6bf26;
+  --zone-color-5: #d8215f;
+  --zone-on-color: #1a1a1a;
+  --zone-on-color-5: #ffffff;
 
   /* Type scale: font, size / line height, weight */
   --md-ref-typeface-plain: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -165,29 +176,62 @@ main {
   border: 1px solid var(--md-sys-color-outline-variant);
 }
 
+/* Totals: the period's four figures, each an icon, a figure and its name, centred in a filled
+ * card in the primary colour like Polar Flow's week summary. Two by two on a phone, one row
+ * from 600 px. Sessions show the planned count beside them: 5/0. */
+
+.totals-card {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
 .totals {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 1rem;
   margin: 0;
+  padding: 0.5rem 0;
 }
 
 @media (min-width: 600px) {
   .totals {
-    grid-template-columns: none;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
+.totals > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
 .totals dt {
+  display: contents;
+}
+
+.totals dt .icon {
+  order: 0;
+  width: 2rem;
+  height: 2rem;
+}
+
+.totals dt span {
+  order: 2;
   font: var(--md-sys-typescale-label-medium);
-  color: var(--md-sys-color-on-surface-variant);
 }
 
 .totals dd {
-  margin: 0.25rem 0 0;
-  font: var(--md-sys-typescale-title-large);
+  order: 1;
+  margin: 0.25rem 0 0.125rem;
+  font: var(--md-sys-typescale-headline-small);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.totals__of,
+.totals__unit {
+  font: var(--md-sys-typescale-title-medium);
 }
 
 /* Lists */
@@ -340,43 +384,44 @@ a.list-item__leading {
   font: var(--md-sys-typescale-body-large);
 }
 
-/* Time in zones: horizontal bars */
+/* Time in zones: like Polar Flow, a box in the zone's colour with its number, then a bar in
+ * the same colour and the time; zone 5 at the top. */
 
 .zones {
-  padding: 0.5rem 1rem;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.375rem;
+  padding: 0.75rem 1rem;
 }
 
 .zone {
   display: grid;
-  grid-template-columns: 4rem 1fr 3rem;
-  grid-template-areas:
-    "name limits time"
-    "bar bar bar";
+  grid-template-columns: 2rem 1fr auto;
   align-items: center;
-  gap: 0.25rem 0.5rem;
-  padding: 0.5rem 0;
+  gap: 0.75rem;
   font: var(--md-sys-typescale-body-medium);
 }
 
-.zone__name {
-  grid-area: name;
+.zone__number {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 1.75rem;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--zone-color);
+  color: var(--zone-on-color);
   font: var(--md-sys-typescale-label-large);
 }
 
-.zone__limits {
-  grid-area: limits;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
 .zone__time {
-  grid-area: time;
+  min-width: 3rem;
   text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
 .zone__bar {
-  grid-area: bar;
-  height: 8px;
-  border-radius: var(--md-sys-shape-corner-full);
+  height: 1rem;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   background: var(--md-sys-color-surface-container-highest);
   overflow: hidden;
 }
@@ -384,7 +429,17 @@ a.list-item__leading {
 .zone__fill {
   display: block;
   height: 100%;
-  background: var(--md-sys-color-primary);
+  background: var(--zone-color);
+}
+
+.zone--1 { --zone-color: var(--zone-color-1); }
+.zone--2 { --zone-color: var(--zone-color-2); }
+.zone--3 { --zone-color: var(--zone-color-3); }
+.zone--4 { --zone-color: var(--zone-color-4); }
+
+.zone--5 {
+  --zone-color: var(--zone-color-5);
+  --zone-on-color: var(--zone-on-color-5);
 }
 
 /* Note: an outlined text field whose label rests inside and moves onto the outline once the

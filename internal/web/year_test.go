@@ -28,7 +28,7 @@ func TestYearShowsTwelveMonthlyTotals(t *testing.T) {
 
 	wantAll(t, "the year", body, "<h1>2026</h1>",
 		`hx-get="/year/2025"`, `hx-get="/year/2027"`,
-		`<dd id="total-sessions">6</dd>`, `<dd id="total-duration">5:15</dd>`, `<dd id="total-distance">38.70 km</dd>`,
+		`<span id="total-sessions">6</span>`, `<dd id="total-duration">5:15</dd>`, `<dd id="total-distance">38.70<span class="totals__unit">km</span></dd>`,
 		`<a class="nav-bar__item" href="/year/2026" aria-current="page">`,
 	)
 	// November: the cycling and the run of the 30th. December: strength, skiing, the New York
@@ -56,7 +56,7 @@ func TestYearLeavesOutExcludedSessions(t *testing.T) {
 	body := app.get(t, "/year/2026")
 
 	wantAll(t, "the year without the skiing", body, monthFigures("2026-12", "1:55", "8.20", 3)...)
-	wantAll(t, "the year without the skiing", body, `<dd id="total-sessions">5</dd>`)
+	wantAll(t, "the year without the skiing", body, `<span id="total-sessions">5</span>`)
 }
 
 func TestYearBreakdownAddsUpToEachMonth(t *testing.T) {
