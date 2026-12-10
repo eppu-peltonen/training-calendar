@@ -181,6 +181,26 @@ func TestDaysJoinSleepHRVAndRestingHeartRate(t *testing.T) {
 	}
 }
 
+func TestDailyEntriesWithoutADateAreSkipped(t *testing.T) {
+	srv := garmintest.NewServer(t, nil)
+	daily := garmintest.LoadDaily(t, "../../testdata/garmin")
+	undated := json.RawMessage(`{"calendarDate":""}`)
+	noKey := json.RawMessage(`{}`)
+	daily.Summaries = append(daily.Summaries, undated, noKey)
+	daily.Sleep = append(daily.Sleep, undated, noKey)
+	daily.HRV = append(daily.HRV, undated, noKey)
+	srv.SetDaily(daily)
+	client := newClient(srv, &clock{time.Now()})
+
+	got, err := client.Days(context.Background(), day(t, "2026-12-03"), day(t, "2026-12-05"))
+	if err != nil {
+		t.Fatalf("days with undated entries: %v", err)
+	}
+	if len(got) != 3 {
+		t.Errorf("got %d days from 3 to 5 December, want the 3 dated ones: %+v", len(got), got)
+	}
+}
+
 func TestHeartRateZonesAreTheGeneralSet(t *testing.T) {
 	srv := garmintest.NewServer(t, nil)
 	client := newClient(srv, &clock{time.Now()})

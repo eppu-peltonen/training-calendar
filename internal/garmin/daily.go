@@ -79,8 +79,13 @@ func (c *Client) Days(ctx context.Context, from, to diary.Date) ([]diary.Day, er
 // dayset gathers the daily answers by date.
 type dayset map[string]*diary.Day
 
-// set applies fill to the day calendarDate names.
+// set applies fill to the day calendarDate names. Garmin answers some days in a range, mostly
+// older ones with nothing recorded, with an entry whose calendarDate is empty; such an entry
+// names no day and is skipped.
 func (s dayset) set(calendarDate string, fill func(*diary.Day)) error {
+	if calendarDate == "" {
+		return nil
+	}
 	d, ok := s[calendarDate]
 	if !ok {
 		date, err := diary.ParseDate(calendarDate)

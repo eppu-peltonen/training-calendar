@@ -288,13 +288,15 @@ func authorized(w http.ResponseWriter, r *http.Request) bool {
 }
 
 // between returns the entries whose calendarDate is from one date to another, both included.
+// between keeps the entries dated from from to to, and those with no calendarDate, which
+// Garmin sends within a range for days it has nothing for.
 func between(entries []json.RawMessage, from, to string) []json.RawMessage {
 	match := []json.RawMessage{}
 	for _, raw := range entries {
 		var e struct {
 			CalendarDate string `json:"calendarDate"`
 		}
-		if json.Unmarshal(raw, &e) == nil && e.CalendarDate >= from && e.CalendarDate <= to {
+		if json.Unmarshal(raw, &e) == nil && (e.CalendarDate == "" || e.CalendarDate >= from && e.CalendarDate <= to) {
 			match = append(match, raw)
 		}
 	}
