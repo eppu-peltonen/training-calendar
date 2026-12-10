@@ -169,3 +169,38 @@ func TestLongHistoryFillsInOverSeveralSyncs(t *testing.T) {
 		t.Errorf("stored %d days, want one for each of the %d dates from the oldest activity", len(days), want)
 	}
 }
+
+func TestRateLimitPausesTheBackfillUntilTheNextSync(t *testing.T) {
+	ctx := context.Background()
+	srv, client, db := newRun(t)
+	srv.AddActivity(json.RawMessage(`{"activityId":1,"activityType":{"typeKey":"running"},"startTimeLocal":"2025-01-01 07:00:00","startTimeGMT":"2025-01-01 05:00:00","duration":1800}`))
+	today := diary.NewDate(2026, time.December, 8)
+
+	// Three daily requests for the recent days, three for one older chunk, then 429.
+	srv.LimitDailyRequests(6)
+	res, err := garminsync.Run(ctx, client, db, today)
+	if err != nil {
+		t.Fatalf("a sync stopped by the rate limit in the older days: %v", err)
+	}
+	if got := res.Days.From.String(); got != "2026-10-28" {
+		t.Errorf("first sync stored days from %s, want 2026-10-28, the one chunk before the limit", got)
+	}
+
+	srv.LimitDailyRequests(-1)
+	res, err = garminsync.Run(ctx, client, db, today)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := res.Days.From.String(); got != "2025-11-26" {
+		t.Errorf("next sync stored days from %s, want 2025-11-26, going on where the first stopped", got)
+	}
+}
+
+func TestRateLimitOnTheRecentDaysIsAnError(t *testing.T) {
+	ctx := context.Background()
+	srv, client, db := newRun(t)
+	srv.LimitDailyRequests(0)
+	if _, err := garminsync.Run(ctx, client, db, diary.NewDate(2026, time.December, 8)); err == nil {
+		t.Error("a sync whose recent days hit the rate limit succeeded, want an error")
+	}
+}

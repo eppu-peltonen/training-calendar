@@ -119,6 +119,10 @@ func (c *Client) do(req *http.Request, out any) error {
 	return nil
 }
 
+// ErrRateLimited is in the error of a request Garmin refused with 429 Too Many Requests: the
+// account made more requests in a short time than Garmin allows, and a later one will pass.
+var ErrRateLimited = errors.New("garmin's rate limit")
+
 // maxAnswer caps how much of one answer is read; Garmin's largest answers are well under it.
 const maxAnswer = 64 << 20
 
@@ -136,7 +140,11 @@ func (c *Client) send(req *http.Request) ([]byte, error) {
 	}
 	if resp.StatusCode != http.StatusOK {
 		snippet, _ := io.ReadAll(io.LimitReader(resp.Body, 200))
-		return nil, fmt.Errorf("%s %s: Garmin answered %s: %s", req.Method, req.URL.Path, resp.Status, bytes.TrimSpace(snippet))
+		err := fmt.Errorf("%s %s: Garmin answered %s: %s", req.Method, req.URL.Path, resp.Status, bytes.TrimSpace(snippet))
+		if resp.StatusCode == http.StatusTooManyRequests {
+			err = fmt.Errorf("%w: %w", ErrRateLimited, err)
+		}
+		return nil, err
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswer))
 	if err != nil {

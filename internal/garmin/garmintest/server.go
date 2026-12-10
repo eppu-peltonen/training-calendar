@@ -32,6 +32,8 @@ type Server struct {
 	gate          chan struct{} // when not nil, list requests wait until it is closed
 	inFlight      int
 	maxInFlight   int
+	dailyLeft     int // when limited, how many daily requests are answered before 429
+	dailyLimited  bool
 }
 
 // NewServer starts a fake API serving activities, newest first, until the test ends.
@@ -101,6 +103,31 @@ func loadList(t testing.TB, path string) []json.RawMessage {
 		t.Fatalf("%s: %v", path, err)
 	}
 	return list
+}
+
+// LimitDailyRequests answers the next n daily requests and every one after them with 429 Too
+// Many Requests, as Garmin does past its rate limit, until it is called with a negative n.
+func (s *Server) LimitDailyRequests(n int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.dailyLeft, s.dailyLimited = n, n >= 0
+}
+
+// overDailyLimit answers 429 when the daily requests are past the limit LimitDailyRequests set.
+func (s *Server) overDailyLimit(w http.ResponseWriter) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.dailyLimited {
+		return false
+	}
+	if s.dailyLeft > 0 {
+		s.dailyLeft--
+		return false
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusTooManyRequests)
+	_, _ = w.Write([]byte(`{"count":101,"limit":100,"retryInSeconds":41,"rateLimitMetaData":1}`))
+	return true
 }
 
 // SetDaily serves d from now on; until it is called, the daily answers are empty.
@@ -232,7 +259,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 // endDate the request asks for.
 func (s *Server) byDateQuery(pick func(Daily) []json.RawMessage) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !authorized(w, r) {
+		if !authorized(w, r) || s.overDailyLimit(w) {
 			return
 		}
 		q := r.URL.Query()
@@ -246,7 +273,7 @@ func (s *Server) byDateQuery(pick func(Daily) []json.RawMessage) http.HandlerFun
 // summaries answers like Garmin's daily summaries: the entries within startDate and endDate,
 // under data.
 func (s *Server) summaries(w http.ResponseWriter, r *http.Request) {
-	if !authorized(w, r) {
+	if !authorized(w, r) || s.overDailyLimit(w) {
 		return
 	}
 	q := r.URL.Query()
@@ -257,7 +284,7 @@ func (s *Server) summaries(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) hrv(w http.ResponseWriter, r *http.Request) {
-	if !authorized(w, r) {
+	if !authorized(w, r) || s.overDailyLimit(w) {
 		return
 	}
 	s.mu.Lock()
