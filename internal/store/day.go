@@ -40,6 +40,24 @@ func (s *Store) SaveDays(ctx context.Context, days []diary.Day) error {
 	return tx.Commit()
 }
 
+// OldestDay is the earliest date with a stored day; ok is false when no day is stored.
+func (s *Store) OldestDay(ctx context.Context) (oldest diary.Date, ok bool, err error) {
+	return oldestDate(ctx, s.db, "SELECT min(date) FROM day")
+}
+
+// oldestDate runs query, which selects one date or NULL, and parses its answer.
+func oldestDate(ctx context.Context, db *sql.DB, query string) (diary.Date, bool, error) {
+	var date sql.NullString
+	if err := db.QueryRowContext(ctx, query).Scan(&date); err != nil || !date.Valid {
+		return diary.Date{}, false, err
+	}
+	d, err := diary.ParseDate(date.String)
+	if err != nil {
+		return diary.Date{}, false, fmt.Errorf("stored date %q: %w", date.String, err)
+	}
+	return d, true, nil
+}
+
 // DaysBetween returns the stored days from one date to another, both included, in date order.
 func (s *Store) DaysBetween(ctx context.Context, from, to diary.Date) ([]diary.Day, error) {
 	rows, err := s.db.QueryContext(ctx,
