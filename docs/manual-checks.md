@@ -8,6 +8,8 @@ or the stylesheet.
 
 - [ ] The app opens to this week, with the Week destination of the navigation bar active.
 - [ ] The day strip shows seven days with a dot on each training day; tapping a day opens it.
+- [ ] In portrait, the week's whole zones card shows on the first screen above the navigation
+      bar, with the four totals in one row; the sessions and plans below scroll into view.
 - [ ] The arrows move to the week before and after without reloading the page, and Back returns
       to the week shown before.
 - [ ] "By sport" opens a bottom sheet over a dimmed page; tapping the dimmed part or Close
