@@ -2,8 +2,8 @@
 <html lang="{{lang}}"{{with theme}} data-theme="{{.}}"{{end}}>
 <head>
 {{- template "head-meta" .}}
-<script src="/static/htmx.min.js" defer></script>
-<script src="/static/plans.js" defer></script>
+<script src="{{asset "htmx.min.js"}}" defer></script>
+<script src="{{asset "plans.js"}}" defer></script>
 </head>
 {{- end}}
 {{- /* What every page's head has: its title, the stylesheet, and what installs the app on a
@@ -18,8 +18,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="{{t "app.name"}}">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="/static/app.css">
-<script src="/static/install.js" defer></script>
+<link rel="stylesheet" href="{{asset "app.css"}}">
+<script src="{{asset "install.js"}}" defer></script>
 {{- end}}
 {{- /* Opens the body of a page with a session, telling htmx to send the page's CSRF token on
      every request, under the header the login check reads. */}}

@@ -187,41 +187,66 @@ main {
 
 .totals {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem 1rem;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
   margin: 0;
-  padding: 0.5rem 0;
 }
 
 @media (min-width: 600px) {
   .totals {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: none;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
   }
 }
 
-.totals > div {
+.totals-card .totals {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 1rem;
+  padding: 0.5rem 0;
+}
+
+@media (min-width: 600px) {
+  .totals-card .totals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+}
+
+.totals dt {
+  font: var(--md-sys-typescale-label-medium);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.totals dd {
+  margin: 0.25rem 0 0;
+  font: var(--md-sys-typescale-title-large);
+}
+
+.totals-card .totals > div {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
 }
 
-.totals dt {
+.totals-card dt {
   display: contents;
+  color: inherit;
 }
 
-.totals dt .icon {
+.totals-card dt .icon {
   order: 0;
   width: 2rem;
   height: 2rem;
 }
 
-.totals dt span {
+.totals-card dt span {
   order: 2;
   font: var(--md-sys-typescale-label-medium);
 }
 
-.totals dd {
+.totals-card dd {
   order: 1;
   margin: 0.25rem 0 0.125rem;
   font: var(--md-sys-typescale-headline-small);

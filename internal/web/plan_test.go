@@ -244,7 +244,7 @@ func TestPlanChangesNeedTheCSRFToken(t *testing.T) {
 
 func TestPagesLoadTheDragScript(t *testing.T) {
 	app := planApp(t)
-	wantAll(t, "the week", app.get(t, "/"), `<script src="/static/plans.js" defer></script>`, `<div id="dialog"></div>`)
-	wantAll(t, "the day", app.get(t, "/day/2026-12-09"), `<script src="/static/plans.js" defer></script>`, `<div id="dialog"></div>`)
+	wantAll(t, "the week", app.get(t, "/"), `<script src="/static/plans.js?v=`, `<div id="dialog"></div>`)
+	wantAll(t, "the day", app.get(t, "/day/2026-12-09"), `<script src="/static/plans.js?v=`, `<div id="dialog"></div>`)
 	wantAll(t, "the script", app.get(t, "/static/plans.js"), "setPointerCapture", "htmx.ajax", "showModal")
 }

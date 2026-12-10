@@ -48,6 +48,7 @@ func funcsFor(lk look) template.FuncMap {
 		"planned": func() string { return plannedEvent },
 		// csrfHeader names the header pages send the CSRF token in, so templates never spell it.
 		"csrfHeader": func() string { return csrfHeader },
+		"asset":      asset,
 	}
 	for name, style := range dateFuncs {
 		funcs[name] = func(d locale.Day) string { return l.Date(d, style) }

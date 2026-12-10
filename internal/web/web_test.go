@@ -2,12 +2,15 @@ package web_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -382,5 +385,23 @@ func TestOpeningTheAppSyncsAndShowsANewWorkout(t *testing.T) {
 	}
 	if body := rec.Body.String(); !strings.Contains(body, "Synced Thu 3 Dec 12:00") || strings.Contains(body, `id="sync-failure"`) {
 		t.Errorf("the status does not show the sync:\n%s", body)
+	}
+}
+
+func TestPagesLinkStaticFilesByTheirContent(t *testing.T) {
+	app := syncedApp(t, diary.NewDate(2026, time.December, 3))
+	page := app.get(t, "/")
+
+	for _, name := range []string{"app.css", "htmx.min.js", "plans.js", "install.js"} {
+		link := regexp.MustCompile(`"(/static/` + regexp.QuoteMeta(name) + `\?v=([0-9a-f]{12}))"`).FindStringSubmatch(page)
+		if link == nil {
+			t.Errorf("the page links %s without its version", name)
+			continue
+		}
+		body := app.get(t, link[1])
+		sum := sha256.Sum256([]byte(body))
+		if want := hex.EncodeToString(sum[:6]); link[2] != want {
+			t.Errorf("%s is linked as version %s, but its content hashes to %s", name, link[2], want)
+		}
 	}
 }
