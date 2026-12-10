@@ -2,11 +2,12 @@
 // static files under /static/: pages, fragments and data always come from the server, so the
 // synced data shown is never an old copy.
 //
-// A static file comes from the cache when it is there, and is fetched again behind it, so the
-// next visit gets the new version after a deploy.
+// A static file comes from the cache when it is there, and is fetched again behind it. Pages
+// link each file with a hash of its content in the query (?v=...), so a deploy that changes a
+// file changes its URL: the new version is fetched at once, and the old copies are dropped.
 "use strict";
 
-const staticCache = "static-v1";
+const staticCache = "static-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -27,7 +28,10 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     caches.open(staticCache).then(async (cache) => {
       const fresh = fetch(e.request).then((res) => {
-        if (res.ok) cache.put(e.request, res.clone());
+        if (res.ok) {
+          cache.put(e.request, res.clone());
+          e.waitUntil(dropOtherVersions(cache, url));
+        }
         return res;
       });
       const cached = await cache.match(e.request);
@@ -39,3 +43,11 @@ self.addEventListener("fetch", (e) => {
     }),
   );
 });
+
+// dropOtherVersions removes the cached copies of url's file under any other version.
+async function dropOtherVersions(cache, url) {
+  for (const req of await cache.keys()) {
+    const old = new URL(req.url);
+    if (old.pathname === url.pathname && old.search !== url.search) await cache.delete(req);
+  }
+}

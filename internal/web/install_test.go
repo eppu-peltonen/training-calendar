@@ -67,7 +67,7 @@ func TestPagesInstallOnTheHomeScreen(t *testing.T) {
 			`<link rel="manifest" href="/manifest.webmanifest">`,
 			`<link rel="apple-touch-icon" href="/icon-180.png">`,
 			`<meta name="apple-mobile-web-app-capable" content="yes">`,
-			`<script src="/static/install.js" defer></script>`,
+			`<script src="/static/install.js?v=`,
 		)
 	}
 	wantAll(t, "the script", app.get(t, "/static/install.js"), `serviceWorker.register("/sw.js")`)
