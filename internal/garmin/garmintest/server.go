@@ -32,6 +32,8 @@ type Server struct {
 	gate          chan struct{} // when not nil, list requests wait until it is closed
 	inFlight      int
 	maxInFlight   int
+	dailyLeft     int // when limited, how many daily requests are answered before 429
+	dailyLimited  bool
 }
 
 // NewServer starts a fake API serving activities, newest first, until the test ends.
@@ -101,6 +103,31 @@ func loadList(t testing.TB, path string) []json.RawMessage {
 		t.Fatalf("%s: %v", path, err)
 	}
 	return list
+}
+
+// LimitDailyRequests answers the next n daily requests and every one after them with 429 Too
+// Many Requests, as Garmin does past its rate limit, until it is called with a negative n.
+func (s *Server) LimitDailyRequests(n int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.dailyLeft, s.dailyLimited = n, n >= 0
+}
+
+// overDailyLimit answers 429 when the daily requests are past the limit LimitDailyRequests set.
+func (s *Server) overDailyLimit(w http.ResponseWriter) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.dailyLimited {
+		return false
+	}
+	if s.dailyLeft > 0 {
+		s.dailyLeft--
+		return false
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusTooManyRequests)
+	_, _ = w.Write([]byte(`{"count":101,"limit":100,"retryInSeconds":41,"rateLimitMetaData":1}`))
+	return true
 }
 
 // SetDaily serves d from now on; until it is called, the daily answers are empty.
@@ -232,38 +259,38 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 // endDate the request asks for.
 func (s *Server) byDateQuery(pick func(Daily) []json.RawMessage) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !authorized(w, r) {
+		if !authorized(w, r) || s.overDailyLimit(w) {
 			return
 		}
 		q := r.URL.Query()
 		s.mu.Lock()
 		entries := pick(s.daily)
 		s.mu.Unlock()
-		writeJSON(w, between(entries, q.Get("startDate"), q.Get("endDate")))
+		writeDaily(w, between(entries, q.Get("startDate"), q.Get("endDate")), "")
 	}
 }
 
 // summaries answers like Garmin's daily summaries: the entries within startDate and endDate,
 // under data.
 func (s *Server) summaries(w http.ResponseWriter, r *http.Request) {
-	if !authorized(w, r) {
+	if !authorized(w, r) || s.overDailyLimit(w) {
 		return
 	}
 	q := r.URL.Query()
 	s.mu.Lock()
 	entries := s.daily.Summaries
 	s.mu.Unlock()
-	writeJSON(w, map[string]any{"data": between(entries, q.Get("startDate"), q.Get("endDate"))})
+	writeDaily(w, between(entries, q.Get("startDate"), q.Get("endDate")), "data")
 }
 
 func (s *Server) hrv(w http.ResponseWriter, r *http.Request) {
-	if !authorized(w, r) {
+	if !authorized(w, r) || s.overDailyLimit(w) {
 		return
 	}
 	s.mu.Lock()
 	entries := s.daily.HRV
 	s.mu.Unlock()
-	writeJSON(w, map[string]any{"hrvSummaries": between(entries, r.PathValue("from"), r.PathValue("to"))})
+	writeDaily(w, between(entries, r.PathValue("from"), r.PathValue("to")), "hrvSummaries")
 }
 
 func (s *Server) zones(w http.ResponseWriter, r *http.Request) {
@@ -288,17 +315,32 @@ func authorized(w http.ResponseWriter, r *http.Request) bool {
 }
 
 // between returns the entries whose calendarDate is from one date to another, both included.
+// between keeps the entries dated from from to to, and those with no calendarDate, which
+// Garmin sends within a range for days it has nothing for.
 func between(entries []json.RawMessage, from, to string) []json.RawMessage {
 	match := []json.RawMessage{}
 	for _, raw := range entries {
 		var e struct {
 			CalendarDate string `json:"calendarDate"`
 		}
-		if json.Unmarshal(raw, &e) == nil && e.CalendarDate >= from && e.CalendarDate <= to {
+		if json.Unmarshal(raw, &e) == nil && (e.CalendarDate == "" || e.CalendarDate >= from && e.CalendarDate <= to) {
 			match = append(match, raw)
 		}
 	}
 	return match
+}
+
+// writeDaily answers a daily request like Garmin: 204 No Content when the range has no
+// entries, else the entries, under field when it is not empty.
+func writeDaily(w http.ResponseWriter, entries []json.RawMessage, field string) {
+	switch {
+	case len(entries) == 0:
+		w.WriteHeader(http.StatusNoContent)
+	case field == "":
+		writeJSON(w, entries)
+	default:
+		writeJSON(w, map[string]any{field: entries})
+	}
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

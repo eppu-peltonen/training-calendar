@@ -2,6 +2,7 @@ package garminsync
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"training-calendar/internal/diary"
@@ -36,7 +37,9 @@ func backfillWindows(oldestActivity, oldestDay diary.Date) []Window {
 }
 
 // backfillDays stores the daily data of the dates backfillWindows picks and returns the
-// earliest date it stored, or the zero Date when there was nothing to fill in.
+// earliest date it stored, or the zero Date when there was nothing to fill in. When Garmin's
+// rate limit stops it, it keeps what it stored and ends without an error: the next sync goes
+// on from there.
 func backfillDays(ctx context.Context, from *garmin.Client, to *store.Store) (diary.Date, error) {
 	oldestActivity, ok, err := to.OldestActivity(ctx)
 	if err != nil || !ok {
@@ -48,7 +51,11 @@ func backfillDays(ctx context.Context, from *garmin.Client, to *store.Store) (di
 	}
 	var earliest diary.Date
 	for _, w := range backfillWindows(oldestActivity, oldestDay) {
-		if err := syncDays(ctx, from, to, w); err != nil {
+		err := syncDays(ctx, from, to, w)
+		if errors.Is(err, garmin.ErrRateLimited) {
+			break
+		}
+		if err != nil {
 			return earliest, fmt.Errorf("fill in older days: %w", err)
 		}
 		earliest = w.From
