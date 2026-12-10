@@ -1,0 +1,225 @@
+#!/bin/bash
+# training-calendar-deploy: puts a new build of the app live on the server, checks that it
+# answers, and goes back to the build before if it doesn't. Installed by install.sh as
+# /usr/local/sbin/training-calendar-deploy; deploy/server/README.md says how it is used.
+#
+#   ci <commit> <sha256>   read a binary on stdin and make it live (the deploy key only)
+#   status                 releases, the service, whether the app answers
+#   rollback               back to the release that ran before
+#   switch <release>       any release still on the server
+#   restart                restart the app and check it, after a settings change
+#   logs [lines]           the app's journal
+set -euo pipefail
+umask 022
+
+BASE=/usr/local/lib/training-calendar
+RELEASES=$BASE/releases
+BIN_LINK=/usr/local/bin/training-calendar
+ENVFILE=/etc/training-calendar/env
+UNIT=training-calendar
+DB=/var/lib/training-calendar/training-calendar.db
+BACKUPS=/var/backups/training-calendar
+LOCK=/run/training-calendar-deploy.lock
+KEEP=5
+MAX_BYTES=$((96 * 1024 * 1024))
+DEPLOY_USER=tc-deploy
+SERVU_USER=aiuser
+
+die() { echo "training-calendar-deploy: $*" >&2; exit 1; }
+say() { echo "== $*"; }
+
+usage() {
+  cat >&2 <<'USAGE'
+usage: training-calendar-deploy status
+       training-calendar-deploy rollback
+       training-calendar-deploy switch <release>
+       training-calendar-deploy restart
+       training-calendar-deploy logs [lines]
+       training-calendar-deploy ci <commit> <sha256>   (the deploy key, with a binary on stdin)
+USAGE
+  exit 2
+}
+
+# Who may run what: the deploy key only `ci`; servu's account anything but `ci`.
+check_caller() {
+  local cmd="$1" caller="${SUDO_USER:-}"
+  [ "$(id -u)" -eq 0 ] || die "run it with sudo"
+  if [ "$caller" = "$DEPLOY_USER" ] && [ "$cmd" != ci ]; then
+    die "$DEPLOY_USER may only run ci"
+  fi
+  if [ "$caller" = "$SERVU_USER" ] && [ "$cmd" = ci ]; then
+    die "$SERVU_USER may not install a new build; switch to one already on the server"
+  fi
+}
+
+port() {
+  local addr
+  addr="$(sed -n 's/^ADDR=//p' "$ENVFILE" 2>/dev/null | tail -n1 | tr -d "\"'")"
+  addr="${addr##*:}"
+  [[ "$addr" =~ ^[0-9]{1,5}$ ]] || addr=3010
+  echo "$addr"
+}
+
+answers() {
+  local code
+  code="$(curl -s -o /dev/null -m 3 -w '%{http_code}' "http://127.0.0.1:$(port)/login" || true)"
+  [ "$code" = 200 ]
+}
+
+# The app is up when it answers /login within 30 s and is still running 5 s later.
+healthy() {
+  for _ in $(seq 1 30); do
+    if systemctl is-active -q "$UNIT" && answers; then
+      sleep 5
+      systemctl is-active -q "$UNIT" && answers && return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+release_of() { # the release a link points at, or nothing
+  local target
+  target="$(readlink "$1" 2>/dev/null || true)"
+  [ -n "$target" ] && basename "$target"
+  return 0
+}
+
+valid_release() { [[ "$1" =~ ^(initial|[0-9]{8}T[0-9]{6}Z-[0-9a-f]{7})$ ]]; }
+
+point() { # point <link name> <release>
+  ln -sfn "releases/$2" "$BASE/$1.new"
+  mv -T "$BASE/$1.new" "$BASE/$1"
+}
+
+# Makes <release> current, remembers what ran before, restarts and checks the app.
+activate() {
+  local rel="$1" was before
+  was="$(release_of "$BASE/current")"
+  before="$(release_of "$BASE/previous")"
+  [ -n "$was" ] && [ "$was" != "$rel" ] && point previous "$was"
+  point current "$rel"
+  say "Restarting on $rel"
+  systemctl restart "$UNIT"
+  if healthy; then
+    say "Live: $rel answers on 127.0.0.1:$(port)"
+    return 0
+  fi
+  journalctl -u "$UNIT" -n 40 --no-pager >&2 || true
+  if [ -z "$was" ] || [ "$was" = "$rel" ]; then
+    die "$rel did not come up and there is no release before it to go back to"
+  fi
+  say "$rel did not come up; going back to $was"
+  point current "$was"
+  if [ -n "$before" ]; then point previous "$before"; else rm -f "$BASE/previous"; fi
+  systemctl restart "$UNIT"
+  healthy || die "$rel did not come up, and $was did not either after going back"
+  die "$rel did not come up; $was runs again"
+}
+
+backup_db() {
+  local name="$1"
+  [ -f "$DB" ] || return 0
+  if ! command -v sqlite3 >/dev/null; then
+    echo "warning: no sqlite3, so no copy of the database before this deploy" >&2
+    return 0
+  fi
+  install -d -m 0700 -o root -g root "$BACKUPS"
+  sqlite3 "$DB" ".backup '$BACKUPS/before-$name.db'"
+  chmod 600 "$BACKUPS/before-$name.db"
+  # The five newest copies stay.
+  ls -1t "$BACKUPS"/before-*.db 2>/dev/null | tail -n +$((KEEP + 1)) | xargs -r rm -f --
+}
+
+prune() {
+  local cur prev rel n=0
+  cur="$(release_of "$BASE/current")"
+  prev="$(release_of "$BASE/previous")"
+  while read -r rel; do
+    [ -n "$rel" ] || continue
+    n=$((n + 1))
+    [ "$rel" = "$cur" ] || [ "$rel" = "$prev" ] || [ "$n" -le "$KEEP" ] && continue
+    rm -rf -- "${RELEASES:?}/$rel"
+  done < <(ls -1t "$RELEASES")
+}
+
+cmd_ci() {
+  local spec="${1:-}" commit sum extra size rel
+  read -r commit sum extra <<<"$spec" || true
+  [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || die "ci wants <commit> <sha256>, the 40-character commit first"
+  [[ "$sum" =~ ^[0-9a-f]{64}$ ]] || die "ci wants <commit> <sha256>, the binary's sha256 second"
+  [ -z "$extra" ] || die "ci takes two values, <commit> <sha256>"
+  TMPBIN="$(mktemp /var/tmp/training-calendar.XXXXXX)"
+  trap 'rm -f "$TMPBIN"' EXIT
+  local tmp="$TMPBIN"
+  head -c $((MAX_BYTES + 1)) >"$tmp"
+  size="$(stat -c %s "$tmp")"
+  [ "$size" -le "$MAX_BYTES" ] || die "the binary is over $MAX_BYTES bytes"
+  [ "$(sha256sum "$tmp" | cut -d' ' -f1)" = "$sum" ] || die "the binary's sha256 isn't $sum; nothing changed"
+  [ "$(head -c 4 "$tmp" | od -An -tx1 | tr -d ' \n')" = 7f454c46 ] || die "that isn't a Linux binary; nothing changed"
+  rel="$(date -u +%Y%m%dT%H%M%SZ)-${commit:0:7}"
+  [ ! -e "$RELEASES/$rel" ] || die "release $rel already exists; try again in a second"
+  install -d -m 0755 "$RELEASES/$rel"
+  install -m 0755 -o root -g root "$tmp" "$RELEASES/$rel/training-calendar"
+  printf '%s\n' "$commit" >"$RELEASES/$rel/commit"
+  say "Received $rel ($size bytes)"
+  backup_db "$rel"
+  activate "$rel"
+  prune
+}
+
+cmd_status() {
+  local cur prev rel mark
+  cur="$(release_of "$BASE/current")"
+  prev="$(release_of "$BASE/previous")"
+  echo "Releases (newest first):"
+  while read -r rel; do
+    [ -n "$rel" ] || continue
+    mark=""
+    [ "$rel" = "$cur" ] && mark="  <- current"
+    [ "$rel" = "$prev" ] && mark="  <- previous"
+    echo "  $rel$mark"
+  done < <(ls -1t "$RELEASES" 2>/dev/null)
+  echo "Service: $(systemctl is-active "$UNIT" || true)"
+  if answers; then echo "App: answers on 127.0.0.1:$(port)"; else echo "App: does NOT answer on 127.0.0.1:$(port)"; fi
+}
+
+main() {
+  local cmd="${1:-}"
+  [ -n "$cmd" ] || usage
+  shift
+  check_caller "$cmd"
+  [ -d "$RELEASES" ] || die "no $RELEASES; run deploy/server/install.sh first"
+  [ "$(readlink "$BIN_LINK" 2>/dev/null || true)" = "$BASE/current/training-calendar" ] \
+    || die "$BIN_LINK isn't the link into $BASE/current (was the binary copied over by hand?); run deploy/server/install.sh again"
+  case "$cmd" in
+    status) [ $# -eq 0 ] || usage; cmd_status; return ;;
+    logs)
+      local n="${1:-100}"
+      [[ "$n" =~ ^[0-9]{1,4}$ ]] || die "logs wants a number of lines up to 9999"
+      journalctl -u "$UNIT" -n "$n" --no-pager
+      return ;;
+  esac
+  exec 9>"$LOCK"
+  flock -w 600 9 || die "another deploy has held the lock for 10 minutes"
+  case "$cmd" in
+    ci) [ $# -ge 1 ] || usage; cmd_ci "$*" ;;
+    rollback)
+      [ $# -eq 0 ] || usage
+      local prev
+      prev="$(release_of "$BASE/previous")"
+      [ -n "$prev" ] || die "no previous release to go back to"
+      activate "$prev" ;;
+    switch)
+      [ $# -eq 1 ] || usage
+      valid_release "$1" || die "'$1' isn't a release name; status lists them"
+      [ -x "$RELEASES/$1/training-calendar" ] || die "no release $1 on the server; status lists them"
+      activate "$1" ;;
+    restart)
+      [ $# -eq 0 ] || usage
+      activate "$(release_of "$BASE/current")" ;;
+    *) usage ;;
+  esac
+}
+
+main "$@"

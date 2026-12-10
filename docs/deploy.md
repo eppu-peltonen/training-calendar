@@ -42,7 +42,16 @@ it, and ports 80 and 443 open in the provider's firewall.
    snapshot of the database a day to `/var/lib/training-calendar/snapshots` and keeps 30; the
    provider's backup is what copies them off the host.
 
-To update, copy the new binary over the old one and run `systemctl restart training-calendar`.
+To update by hand, copy the new binary over the old one and run `systemctl restart
+training-calendar`.
+
+## Automatic deploys
+
+Once the server is set up with [`deploy/server/install.sh`](../deploy/server/README.md), every
+push to `main` deploys itself: the Deploy workflow tests and builds the commit, and the server's
+`training-calendar-deploy` makes it live, checks that it answers and goes back to the release
+before if it doesn't. [`deploy/server/README.md`](../deploy/server/README.md) has the details,
+the secrets it needs, and how to roll back by hand.
 
 ## Behind a reverse proxy
 
